@@ -81,6 +81,7 @@ export async function POST(request: NextRequest) {
       images: images,
       owner: user._id,
       searchKeywords: searchKeywords || [],
+      isFeatured: false,
     });
 
     await listing.save();

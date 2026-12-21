@@ -108,6 +108,7 @@ export async function POST(req: Request) {
       specs,
       owner: ownerId,
       status: "approved",
+      isFeatured: false,
     });
     console.log("Created listing:", listing);
 

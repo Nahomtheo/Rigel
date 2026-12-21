@@ -12,7 +12,6 @@ import {
   Search,
   MapPin,
   Car,
-  Home,
   Shirt,
   Calendar,
   Grid,
@@ -20,10 +19,23 @@ import {
   Map,
   SlidersHorizontal,
   PackageSearch,
-  Star,
-  BadgeCheck,
   ChevronDown,
   RotateCcw,
+  Building2,
+  Sparkles,
+  Smartphone,
+  CookingPot,
+  Footprints,
+  Armchair,
+  Gem,
+  Watch,
+  Luggage,
+  Dumbbell,
+  Gamepad2,
+  BookOpen,
+  Wrench,
+  HeartPulse,
+  Package,
 } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -32,26 +44,26 @@ import { motion, Variants } from 'framer-motion';
 const MapView = dynamic(() => import('./MapView'), { ssr: false });
 
 const categories = [
-  { id: 'car', name: 'Vehicles', icon: Car, color: 'bg-blue-500' },
-  { id: 'rental', name: 'Rentals', icon: Calendar, color: 'bg-purple-500' },
-  { id: 'housing', name: 'Housing', icon: Home, color: 'bg-orange-500' },
-  { id: 'clothes', name: 'Clothing', icon: Shirt, color: 'bg-pink-500' },
-  { id: 'cosmetics', name: 'Cosmetics', icon: Star, color: 'bg-rose-500' },
-  { id: 'electronics', name: 'Electronics', icon: BadgeCheck, color: 'bg-indigo-500' },
-  { id: 'household', name: 'Household & Equip', icon: Home, color: 'bg-yellow-500' },
-  { id: 'shoes', name: 'Shoes', icon: Grid, color: 'bg-green-500' },
-  { id: 'perfumes', name: 'Perfumes', icon: Star, color: 'bg-purple-600' },
-  { id: 'furniture', name: 'Furniture', icon: Home, color: 'bg-amber-500' },
-  { id: 'jewelry', name: 'Jewelry', icon: Star, color: 'bg-yellow-400' },
-  { id: 'accessories', name: 'Accessories', icon: Grid, color: 'bg-teal-500' },
-  { id: 'bags', name: 'Bags & Luggage', icon: Grid, color: 'bg-cyan-500' },
-  { id: 'sports', name: 'Sports & Outdoors', icon: BadgeCheck, color: 'bg-lime-500' },
-  { id: 'toys', name: 'Toys & Games', icon: Star, color: 'bg-orange-600' },
-  { id: 'books', name: 'Books & Stationery', icon: Grid, color: 'bg-sky-500' },
-  { id: 'tools', name: 'Tools & Hardware', icon: BadgeCheck, color: 'bg-gray-500' },
-  { id: 'beauty', name: 'Beauty & Care', icon: Star, color: 'bg-fuchsia-500' },
-  { id: 'health', name: 'Health & Medical', icon: BadgeCheck, color: 'bg-red-500' },
-  { id: 'other', name: 'Other', icon: Grid, color: 'bg-neutral-500' },
+  { id: 'car', name: 'Vehicles', icon: Car, image: '/images/car.jpeg', color: 'bg-blue-500' },
+  { id: 'rental', name: 'Rentals', icon: Calendar, image: '/images/car.jpeg', color: 'bg-purple-500' },
+  { id: 'housing', name: 'Housing', icon: Building2, image: '/images/house.jpeg', color: 'bg-orange-500' },
+  { id: 'clothes', name: 'Clothing', icon: Shirt, image: '/images/clothe.jpeg', color: 'bg-pink-500' },
+  { id: 'cosmetics', name: 'Cosmetics', icon: Sparkles, image: '/images/cosmotics.jpeg', color: 'bg-rose-500' },
+  { id: 'electronics', name: 'Electronics', icon: Smartphone, image: '/images/electronics.jpeg', color: 'bg-indigo-500' },
+  { id: 'household', name: 'Household & Equip', icon: CookingPot, image: '/images/household.jpeg', color: 'bg-yellow-500' },
+  { id: 'shoes', name: 'Shoes', icon: Footprints, image: '/images/shoes.jpeg', color: 'bg-green-500' },
+  { id: 'perfumes', name: 'Perfumes', icon: Sparkles, image: '/images/perfume.jpeg', color: 'bg-purple-600' },
+  { id: 'furniture', name: 'Furniture', icon: Armchair, image: '/images/furniture.jpeg', color: 'bg-amber-500' },
+  { id: 'jewelry', name: 'Jewelry', icon: Gem, image: '/images/jewlery.jpeg', color: 'bg-yellow-400' },
+  { id: 'accessories', name: 'Accessories', icon: Watch, image: '/images/accessories.jpeg', color: 'bg-teal-500' },
+  { id: 'bags', name: 'Bags & Luggage', icon: Luggage, image: '/images/bags.jpeg', color: 'bg-cyan-500' },
+  { id: 'sports', name: 'Sports & Outdoors', icon: Dumbbell, image: '/images/sports.jpeg', color: 'bg-lime-500' },
+  { id: 'toys', name: 'Toys & Games', icon: Gamepad2, image: '/images/toys.jpeg', color: 'bg-orange-600' },
+  { id: 'books', name: 'Books & Stationery', icon: BookOpen, image: '/images/books.jpeg', color: 'bg-sky-500' },
+  { id: 'tools', name: 'Tools & Hardware', icon: Wrench, image: '/images/household.jpeg', color: 'bg-gray-500' },
+  { id: 'beauty', name: 'Beauty & Care', icon: Sparkles, image: '/images/cosmotics.jpeg', color: 'bg-fuchsia-500' },
+  { id: 'health', name: 'Health & Medical', icon: HeartPulse, image: '/images/cosmotics.jpeg', color: 'bg-red-500' },
+  { id: 'other', name: 'Other', icon: Package, image: '/images/accessories.jpeg', color: 'bg-neutral-500' },
 ];
 
 const subcategories = {
@@ -378,7 +390,7 @@ export default function Searching() {
   };
 
   const handleCategorySelect = (categoryId: string) => {
-    if (selectedCategory === categoryId) {
+    if (categoryId === '' || selectedCategory === categoryId) {
       setSelectedCategory('');
       setSelectedSubcategory('');
     } else {
@@ -484,30 +496,56 @@ export default function Searching() {
       </section>
 
       {/* Body */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        {/* Category Cards — horizontal scroller */}
-        <div className="-mx-4 px-4 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <div className="flex flex-nowrap gap-3 w-max mx-auto py-2">
-            {categories.map((category) => {
-              const Icon = category.icon;
-              const isSelected = selectedCategory === category.id;
-              return (
-                <button
-                  key={category.id}
-                  onClick={() => handleCategorySelect(category.id)}
-                  className={`group relative shrink-0 w-24 rounded-2xl py-4 px-2 border text-center transition-all duration-300 overflow-hidden ${
-                    isSelected
-                      ? 'bg-gradient-to-b from-[#C9A227] to-[#bfa142] text-neutral-950 border-[#C9A227] shadow-xl shadow-yellow-950/30 font-bold scale-[1.02]'
-                      : 'bg-[#141107]/40 border-neutral-800/60 hover:bg-[#1a160a]/60 hover:border-neutral-700 text-neutral-300'
-                  }`}
-                >
-                  <Icon className={`w-6 h-6 mx-auto mb-2 transition-transform duration-300 group-hover:scale-110 ${isSelected ? 'text-neutral-950' : 'text-[#e5c158]'}`} />
-                  <span className="text-xs font-semibold uppercase tracking-wider block leading-tight">
-                    {category.name}
-                  </span>
-                </button>
-              );
-            })}
+      <div className="max-w-7xl mx-auto px-1.5 sm:px-4 lg:px-6 py-6">
+        {/* Category Cards — sticky horizontal scroller */}
+        <div className="sticky top-[var(--page-top)] z-40 mb-4 rounded-2xl border border-black/10 dark:border-white/15 bg-white/50 dark:bg-white/[0.06] backdrop-blur-2xl backdrop-saturate-150 shadow-[0_8px_32px_rgba(0,0,0,0.12),inset_0_1px_0_rgba(255,255,255,0.5)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.14)] px-1.5 py-1.5">
+          <div className="overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div className="flex flex-nowrap gap-2 w-max mx-auto py-1 px-1">
+              <button
+                onClick={() => handleCategorySelect('')}
+                className="group shrink-0 w-14 sm:w-16 flex flex-col items-center gap-1 text-center"
+              >
+                <span className={`relative flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 rounded-xl border transition-all duration-300 ${
+                  selectedCategory === ''
+                    ? 'bg-gradient-to-b from-[#C9A227] to-[#bfa142] text-neutral-950 border-[#C9A227] ring-2 ring-[#C9A227]/60 shadow-lg shadow-[#C9A227]/25 scale-105'
+                    : 'bg-[#141107]/60 text-[#e0bd4c] border-neutral-800/80 hover:border-[#C9A227]/50 group-hover:-translate-y-0.5'
+                }`}>
+                  <Grid className="w-5 h-5" />
+                </span>
+                <span className={`text-[10px] leading-tight w-full truncate transition-colors ${
+                  selectedCategory === ''
+                    ? 'text-[#e0bd4c] font-bold'
+                    : 'text-neutral-400 group-hover:text-neutral-200 font-medium'
+                }`}>
+                  All
+                </span>
+              </button>
+              {categories.map((category) => {
+                const isSelected = selectedCategory === category.id;
+                return (
+                  <button
+                    key={category.id}
+                    onClick={() => handleCategorySelect(category.id)}
+                    className="group shrink-0 w-14 sm:w-16 flex flex-col items-center gap-1 text-center"
+                  >
+                    <span className={`relative block w-11 h-11 sm:w-12 sm:h-12 overflow-hidden rounded-xl border transition-all duration-300 ${category.color} ${
+                      isSelected
+                        ? 'border-[#C9A227] ring-2 ring-[#C9A227]/60 shadow-lg shadow-[#C9A227]/25 scale-105'
+                        : 'border-neutral-800/80 hover:border-[#C9A227]/50 group-hover:-translate-y-0.5'
+                    }`}>
+                      <Image src={category.image} alt={`${category.name} category`} fill sizes="48px" className="object-cover" />
+                    </span>
+                    <span className={`text-[10px] leading-tight w-full truncate transition-colors ${
+                      isSelected
+                        ? 'text-[#e0bd4c] font-bold'
+                        : 'text-neutral-400 group-hover:text-neutral-200 font-medium'
+                    }`}>
+                      {category.name}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
 
