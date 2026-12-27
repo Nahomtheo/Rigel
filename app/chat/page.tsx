@@ -219,7 +219,7 @@ export default function ChatPage() {
   }
 
   return (
-    <div className="flex h-[calc(100dvh_-_var(--mobile-bottom-nav-space)_-_var(--keyboard-inset))] flex-col overflow-hidden bg-[#0d0a08] text-stone-100 pt-[var(--page-top)] md:h-dvh">
+      <div className="flex h-[calc(100dvh_-_var(--mobile-bottom-nav-space)_-_var(--keyboard-inset))] w-full min-w-0 flex-col overflow-hidden bg-[#0d0a08] pt-[var(--page-top)] text-stone-100 md:h-dvh">
       <header
         className={`${selected ? 'hidden md:flex' : 'flex'} h-16 shrink-0 items-center justify-between border-b border-amber-900/30 bg-[#18130e] px-4 sm:px-6`}
       >
@@ -232,8 +232,8 @@ export default function ChatPage() {
         </button>
       </header>
 
-      <main className="mx-auto min-h-0 w-full max-w-7xl flex-1 md:p-6">
-        <div className="grid h-full grid-cols-1 grid-rows-1 overflow-hidden border-amber-900/30 md:grid-cols-3 md:rounded-xl md:border md:shadow-xl">
+      <main className="mx-auto min-h-0 w-full min-w-0 max-w-7xl flex-1 overflow-x-hidden px-0 md:p-6">
+        <div className="grid h-full min-w-0 grid-cols-1 grid-rows-1 overflow-hidden border-amber-900/30 md:grid-cols-3 md:rounded-xl md:border md:shadow-xl">
           <aside
             className={`${selected ? 'hidden md:flex' : 'flex'} min-h-0 flex-col border-r border-amber-900/30 bg-[#18130e]`}
           >
@@ -308,7 +308,7 @@ export default function ChatPage() {
           </aside>
 
           <section
-            className={`${selected ? 'grid grid-rows-[auto_minmax(0,1fr)_auto]' : 'hidden md:flex'} min-h-0 bg-[#0d0a08] md:col-span-2`}
+            className={`${selected ? 'grid grid-rows-[auto_minmax(0,1fr)_auto]' : 'hidden md:flex'} min-h-0 min-w-0 bg-[#0d0a08] md:col-span-2`}
           >
             {selected ? (
               <>
@@ -333,7 +333,7 @@ export default function ChatPage() {
 
                 <div
                   ref={listRef}
-                  className="min-h-0 touch-pan-y space-y-2 overflow-y-auto overscroll-y-contain p-4"
+                  className="min-h-0 min-w-0 touch-pan-y space-y-2 overflow-x-hidden overflow-y-auto overscroll-y-contain p-2 md:p-4"
                   style={{ WebkitOverflowScrolling: 'touch' }}
                 >
                   {messages.map((m, i) => {
@@ -345,7 +345,7 @@ export default function ChatPage() {
                         {newDay && <p className="py-2 text-center text-xs text-stone-500">{day}</p>}
                         <div className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
                           <div
-                            className={`max-w-[85%] sm:max-w-[70%] rounded-2xl px-4 py-2 shadow-md ${
+                            className={`max-w-[94%] break-words rounded-2xl px-3 py-2 shadow-md md:max-w-[70%] md:px-4 ${
                               mine
                                 ? 'rounded-br-md bg-gradient-to-r from-amber-500 to-amber-600 text-stone-950'
                                 : 'rounded-bl-md border border-amber-900/30 bg-[#18130e]'
@@ -362,7 +362,7 @@ export default function ChatPage() {
                   })}
                 </div>
 
-                <div className="shrink-0 border-t border-amber-900/30 bg-[#18130e] p-3">
+                <div className="shrink-0 border-t border-amber-900/30 bg-[#18130e] p-2 md:p-3">
                   {error && <p role="alert" className="mb-2 text-sm text-red-400">{error}</p>}
                   <div className="flex gap-2">
                     <input

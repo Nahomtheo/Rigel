@@ -160,9 +160,9 @@ export default function Chat({
 
 
   return (
-    <div className="max-w-3xl mx-auto h-[calc(100dvh_-_var(--page-top)_-_var(--mobile-bottom-nav-space)_-_var(--keyboard-inset))] md:h-[calc(100dvh-var(--page-top))] flex flex-col bg-[#0d0a08] text-stone-100">
+    <div className="mx-auto flex h-[calc(100dvh_-_var(--page-top)_-_var(--mobile-bottom-nav-space)_-_var(--keyboard-inset))] w-full min-w-0 max-w-3xl flex-col overflow-x-hidden bg-[#0d0a08] text-stone-100 md:h-[calc(100dvh-var(--page-top))]">
       {/* messages */}
-      <div className="min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-y-contain p-4 sm:p-6 space-y-3">
+      <div className="min-h-0 min-w-0 flex-1 touch-pan-y overflow-x-hidden overflow-y-auto overscroll-y-contain p-2 sm:p-6 space-y-3">
         {messages.map((m) => {
           const isMine = m.senderId.trim().toLowerCase() === userId.trim().toLowerCase();
 
@@ -176,7 +176,7 @@ export default function Chat({
               }`}
             >
               <div
-                className={`max-w-[85%] sm:max-w-[70%] break-words px-4 py-2 rounded-2xl shadow-sm ${
+                className={`max-w-[94%] md:max-w-[70%] break-words px-3 py-2 md:px-4 rounded-2xl shadow-sm ${
                   isMine
                     ? "bg-gradient-to-br from-amber-400 to-amber-600 text-stone-950 rounded-br-md"
                     : "bg-[#211a14] text-stone-100 border border-amber-900/30 rounded-bl-md"
@@ -198,7 +198,7 @@ export default function Chat({
       </div>
 
       {/* input */}
-      <div className="border-t border-amber-900/30 bg-[#18130e] p-3 sm:p-4 flex gap-2">
+      <div className="flex gap-2 border-t border-amber-900/30 bg-[#18130e] p-2 sm:p-4">
         <input
           ref={inputRef}
           value={text}

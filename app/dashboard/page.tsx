@@ -958,12 +958,12 @@ export default function DashboardPage() {
                         </button>
                       </header>
 
-                      <div className="min-h-0 flex-1 touch-pan-y space-y-4 overflow-y-auto overscroll-y-contain p-4 sm:p-6">
+                      <div className="min-h-0 min-w-0 flex-1 touch-pan-y space-y-3 overflow-x-hidden overflow-y-auto overscroll-y-contain p-2 sm:space-y-4 sm:p-6">
                         {messages.map((msg) => {
                           const isOwnMessage = msg.senderId.trim().toLowerCase() === String((session.user as any)?.id || '').trim().toLowerCase();
                           return (
                             <div key={msg._id} className={`flex ${isOwnMessage ? 'justify-end' : 'justify-start'}`}>
-                              <div className={`max-w-[85%] break-words rounded-xl px-4 py-2 shadow-md sm:max-w-[70%] ${
+                              <div className={`max-w-[94%] break-words rounded-xl px-3 py-2 shadow-md md:max-w-[70%] md:px-4 ${
                                 isOwnMessage
                                   ? 'bg-gradient-to-r from-amber-500 to-amber-600 font-medium text-stone-950'
                                   : 'border border-amber-900/30 bg-[#18130e] text-stone-100'
@@ -977,7 +977,7 @@ export default function DashboardPage() {
                         <div ref={messagesEndRef} />
                       </div>
 
-                      <div className="shrink-0 border-t border-amber-900/30 bg-[#18130e] p-3 sm:p-4">
+                      <div className="shrink-0 border-t border-amber-900/30 bg-[#18130e] p-2 sm:p-4">
                         <div className="flex gap-2">
                           <input
                             ref={messageInputRef}

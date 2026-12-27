@@ -26,35 +26,42 @@ export default function BottomNavbar() {
     const isTextEntry = (element: Element | null) => element instanceof HTMLElement && (
       element.matches('textarea, [contenteditable="true"], input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"])')
     );
+    const applyKeyboardState = (open: boolean) => {
+      document.documentElement.style.setProperty(
+        "--mobile-bottom-nav-space",
+        open ? "0px" : "calc(4rem + env(safe-area-inset-bottom))"
+      );
+      document.body.style.paddingBottom = open ? "0px" : "";
+      setKeyboardOpen(open);
+    };
     const updateKeyboardInset = () => {
-      const visibleBottom = visualViewport
-        ? visualViewport.height + visualViewport.offsetTop
-        : window.innerHeight;
-      const keyboardInset = Math.max(0, window.innerHeight - visibleBottom);
+      const keyboardInset = visualViewport
+        ? Math.max(0, window.innerHeight - visualViewport.height)
+        : 0;
       document.documentElement.style.setProperty("--keyboard-inset", `${keyboardInset}px`);
       const isMobile = window.matchMedia("(max-width: 767px)").matches;
       if (!isMobile) {
         keyboardWasOpen = false;
         keyboardDismissedWhileFocused = false;
-        setKeyboardOpen(false);
+        applyKeyboardState(false);
       } else if (keyboardInset > 100) {
         keyboardWasOpen = true;
         keyboardDismissedWhileFocused = false;
-        setKeyboardOpen(true);
+        applyKeyboardState(true);
       } else if (keyboardWasOpen) {
         keyboardWasOpen = false;
         keyboardDismissedWhileFocused = true;
-        setKeyboardOpen(false);
+        applyKeyboardState(false);
       } else if (keyboardDismissedWhileFocused) {
-        setKeyboardOpen(false);
+        applyKeyboardState(false);
       } else {
-        setKeyboardOpen(isTextEntry(document.activeElement));
+        applyKeyboardState(isTextEntry(document.activeElement));
       }
     };
     const handleFocusIn = (event: FocusEvent) => {
       if (window.matchMedia("(max-width: 767px)").matches && isTextEntry(event.target as Element)) {
         keyboardDismissedWhileFocused = false;
-        setKeyboardOpen(true);
+        applyKeyboardState(true);
       }
     };
     const handleFocusOut = () => {
@@ -62,7 +69,7 @@ export default function BottomNavbar() {
         if (!isTextEntry(document.activeElement)) {
           keyboardWasOpen = false;
           keyboardDismissedWhileFocused = false;
-          setKeyboardOpen(false);
+          applyKeyboardState(false);
         }
       });
     };
@@ -86,14 +93,6 @@ export default function BottomNavbar() {
       document.body.style.paddingBottom = "";
     };
   }, []);
-
-  useEffect(() => {
-    document.documentElement.style.setProperty(
-      "--mobile-bottom-nav-space",
-      keyboardOpen ? "0px" : "calc(4rem + env(safe-area-inset-bottom))"
-    );
-    document.body.style.paddingBottom = keyboardOpen ? "0px" : "";
-  }, [keyboardOpen]);
 
   const navItems = [
     { name: "Home", href: "/", icon: Home },
