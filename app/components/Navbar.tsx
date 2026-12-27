@@ -123,28 +123,44 @@ export default function Navbar() {
             <ThemeToggle />
           </div>
           <button
-            onClick={() => setOpen(!open)}
+            onClick={() => setOpen(current => !current)}
             aria-expanded={open}
-            aria-label="Toggle menu"
-            className="p-3 rounded-full border border-[var(--line)] bg-[var(--card)]/90 text-[var(--main)] backdrop-blur-xl shadow-xl hover:bg-[var(--main)]/10 active:scale-95 transition-all"
+            aria-label={open ? "Close menu" : "Open menu"}
+            className="relative flex h-11 w-11 items-center justify-center rounded-full border border-[var(--line)] bg-[var(--card)]/90 text-[var(--main)] shadow-xl backdrop-blur-xl transition-all hover:bg-[var(--main)]/10 active:scale-95"
           >
-            ☰
+            <span className="relative block h-5 w-5">
+              <span className={`absolute left-0 top-1/2 h-0.5 w-5 rounded-full bg-current transition-transform duration-300 ${open ? 'translate-y-0 rotate-45' : '-translate-y-1.5'}`} />
+              <span className={`absolute left-0 top-1/2 h-0.5 w-5 rounded-full bg-current transition-opacity duration-200 ${open ? 'opacity-0' : 'opacity-100'}`} />
+              <span className={`absolute left-0 top-1/2 h-0.5 w-5 rounded-full bg-current transition-transform duration-300 ${open ? 'translate-y-0 -rotate-45' : 'translate-y-1.5'}`} />
+            </span>
           </button>
         </div>
       </header>
 
-      {/* Mobile Menu Dropdown */}
+      {/* Mobile Menu Panel */}
       {open && (
-        <div className="fixed top-20 left-4 right-4 z-[60] md:hidden overflow-hidden border border-[var(--line)] bg-[var(--card)]/95 backdrop-blur-xl rounded-2xl p-5 shadow-2xl">
+        <button
+          type="button"
+          aria-label="Close navigation menu"
+          onClick={() => setOpen(false)}
+          className="fixed inset-0 z-40 bg-black/25 md:hidden"
+        />
+      )}
+      <aside
+        aria-label="Mobile navigation"
+        aria-hidden={!open}
+        inert={!open}
+        className={`fixed right-4 top-20 z-[60] max-h-[calc(100dvh-6rem-env(safe-area-inset-bottom))] w-[50vw] min-w-40 max-w-xs overflow-y-auto rounded-2xl border border-[var(--line)] bg-[var(--card)]/95 p-3 shadow-2xl backdrop-blur-xl transition-all duration-300 md:hidden ${open ? 'translate-x-0 opacity-100' : 'pointer-events-none translate-x-[calc(100%+1rem)] opacity-0'}`}
+      >
           <TiletPattern opacity="opacity-[0.12]" />
 
-          <div className="relative z-10 flex flex-col space-y-2">
+          <nav className="relative z-10 flex flex-col gap-1" aria-label="Mobile">
             {navLinks.map(([name, path]) => (
               <Link
                 key={path}
                 onClick={() => setOpen(false)}
                 href={path}
-                className="block py-2.5 px-4 rounded-xl text-[var(--ink)] hover:bg-[var(--main)]/20 hover:text-[var(--main)]"
+                className="block rounded-xl px-3 py-2.5 text-sm font-medium text-[var(--ink)] transition-colors hover:bg-[var(--main)]/20 hover:text-[var(--main)]"
               >
                 {name}
               </Link>
@@ -154,7 +170,7 @@ export default function Navbar() {
               <Link
                 onClick={() => setOpen(false)}
                 href="/userlisting"
-                className="block py-2.5 px-4 rounded-xl text-[var(--ink)] hover:bg-[var(--main)]/20 hover:text-[var(--main)]"
+                className="block rounded-xl px-3 py-2.5 text-sm font-medium text-[var(--ink)] transition-colors hover:bg-[var(--main)]/20 hover:text-[var(--main)]"
               >
                 My Listings
               </Link>
@@ -164,7 +180,7 @@ export default function Navbar() {
               <Link
                 onClick={() => setOpen(false)}
                 href="/dashboard"
-                className="block py-2.5 px-4 rounded-xl text-[var(--ink)] hover:bg-[var(--main)]/20 hover:text-[var(--main)]"
+                className="block rounded-xl px-3 py-2.5 text-sm font-medium text-[var(--ink)] transition-colors hover:bg-[var(--main)]/20 hover:text-[var(--main)]"
               >
                 Dashboard
               </Link>
@@ -174,7 +190,7 @@ export default function Navbar() {
               <Link
                 href="/login"
                 onClick={() => setOpen(false)}
-                className="block mt-2 text-center bg-[var(--main)] text-[var(--on)] py-3 rounded-full font-bold"
+                className="mt-1 block rounded-xl bg-[var(--main)] px-3 py-2.5 text-center text-sm font-bold text-[var(--on)]"
               >
                 Login
               </Link>
@@ -184,14 +200,13 @@ export default function Navbar() {
                   setOpen(false);
                   signOut({ callbackUrl: "/" });
                 }}
-                className="w-full mt-2 bg-[var(--main)] text-[var(--on)] py-3 rounded-full font-bold"
+                className="mt-1 w-full rounded-xl bg-[var(--main)] px-3 py-2.5 text-sm font-bold text-[var(--on)]"
               >
                 Logout
               </button>
             )}
-          </div>
-        </div>
-      )}
+          </nav>
+      </aside>
     </>
   );
 }
