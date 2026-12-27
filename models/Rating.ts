@@ -28,6 +28,7 @@ const RatingSchema = new mongoose.Schema(
 );
 
 RatingSchema.index({ user: 1, listing: 1 }, { unique: true });
+RatingSchema.index({ listing: 1, user: 1 });
 
 export default mongoose.models.Rating ||
   mongoose.model("Rating", RatingSchema);

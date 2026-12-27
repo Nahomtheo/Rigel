@@ -4,14 +4,13 @@ import Listing from "@/models/Listing";
 
 export const getListingDeclaration = {
   name: "get_listing",
-  description:
-    "Get full details of a single listing by its ID. Use this when a user asks about a specific listing or provides a listing ID.",
+      description: "Get details for one listing when the user gives its ID.",
   parameters: {
     type: SchemaType.OBJECT,
     properties: {
       listingId: {
         type: SchemaType.STRING,
-        description: "The MongoDB ObjectId of the listing.",
+        description: "Listing ID.",
       },
     },
     required: ["listingId"],
@@ -19,10 +18,12 @@ export const getListingDeclaration = {
 };
 
 export async function executeGetListing(args: { listingId: string }) {
+  if (!/^[a-f\d]{24}$/i.test(args.listingId)) return { error: "Invalid listing ID." };
   await connectDB();
 
-  const listing = await Listing.findById(args.listingId)
-    .populate("owner", "name email phone isPremium profileImage")
+  const listing = await Listing.findOne({ _id: args.listingId, status: "approved" })
+    .select("title description category subcategory price isElectric location specs images owner views averageRating ratingCount isFeatured createdAt availability")
+    .populate("owner", "name brandName isPremium")
     .lean();
 
   if (!listing) {
@@ -31,14 +32,14 @@ export async function executeGetListing(args: { listingId: string }) {
 
   const owner = listing.owner as unknown as {
     name?: string;
-    phone?: string;
+    brandName?: string;
     isPremium?: boolean;
   };
 
   return {
     id: listing._id?.toString(),
     title: listing.title,
-    description: listing.description,
+    description: listing.description?.slice(0, 700),
     category: listing.category,
     subcategory: listing.subcategory,
     price: listing.price,
@@ -51,10 +52,14 @@ export async function executeGetListing(args: { listingId: string }) {
       woreda: listing.location?.woreda ?? null,
       landmark: listing.location?.landmark ?? null,
     },
-    specs: listing.specs instanceof Map ? Object.fromEntries(listing.specs) : listing.specs ?? {},
+    specs: Object.fromEntries(
+      Object.entries(listing.specs instanceof Map ? Object.fromEntries(listing.specs) : listing.specs ?? {})
+        .slice(0, 8)
+        .map(([key, value]) => [key, String(value).slice(0, 100)])
+    ),
     imageCount: listing.images?.length ?? 0,
     seller: {
-      name: owner?.name ?? "Unknown",
+      name: owner?.brandName?.trim() || owner?.name || "Unknown",
       isPremium: owner?.isPremium ?? false,
     },
     views: listing.views,

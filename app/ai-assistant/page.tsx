@@ -48,7 +48,7 @@ export default function AiAssistantPage() {
       const res = await fetch("/api/ai/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: [...messages, userMessage] }),
+        body: JSON.stringify({ messages: [...messages, userMessage].slice(-8) }),
       });
 
       if (!res.ok || !res.body) throw new Error("Failed to get response");

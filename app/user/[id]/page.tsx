@@ -1,7 +1,8 @@
 import PublicProfile from "@/app/components/PublicProfile";
 
-async function getProfile(id: string) {
-  const res = await fetch(`${process.env.NEXTAUTH_URL}/api/user/${id}`, {
+async function getProfile(id: string, countView = true) {
+  const suffix = countView ? "" : "?countView=0";
+  const res = await fetch(`${process.env.NEXTAUTH_URL}/api/user/${id}${suffix}`, {
     cache: "no-store",
   });
 
@@ -15,7 +16,7 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const data = await getProfile(id);
+  const data = await getProfile(id, false);
 
   if (!data.success) {
     return {
@@ -46,10 +47,10 @@ export default async function Page({
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center p-10">
-          <h1 className="text-2xl font-bold text-[var(--app-text)] mb-2">
+          <h1 className="text-2xl font-bold text-[var(--ink)] mb-2">
             User not found
           </h1>
-          <p className="text-[var(--muted)] mb-4">
+          <p className="text-[var(--soft)] mb-4">
             This profile does not exist.
           </p>
         </div>

@@ -4,27 +4,34 @@ import User from "@/models/User";
 import crypto from "crypto";
 import { resend } from "@/lib/resend";
 
+const GENERIC_MESSAGE =
+  "If an account with that email exists, a password reset link has been sent.";
+
 export async function POST(req: NextRequest) {
   await connectDB();
 
   try {
-    const { email } = await req.json();
+    const body = await req.json();
+    const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
 
-    const user = await User.findOne({ email });
-    if (!user) {
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return NextResponse.json(
-        { error: "User with that email does not exist." },
-        { status: 404 }
+        { error: "Please provide a valid email address." },
+        { status: 400 }
       );
     }
 
-    // Generate a secure, URL-safe token
+    const user = await User.findOne({ email });
+    if (!user) {
+      return NextResponse.json({ message: GENERIC_MESSAGE }, { status: 200 });
+    }
+
     const resetToken = crypto.randomBytes(32).toString("hex");
     const passwordResetToken = crypto
       .createHash("sha256")
       .update(resetToken)
       .digest("hex");
-    const passwordResetExpires = Date.now() + 300000; // 1 hour from now
+    const passwordResetExpires = new Date(Date.now() + 15 * 60 * 1000);
 
     user.otp = {
       code: passwordResetToken,
@@ -32,28 +39,30 @@ export async function POST(req: NextRequest) {
     };
     await user.save();
 
-    const resetUrl = `${req.nextUrl.protocol}//${req.nextUrl.host}/reset-password?token=${resetToken}`;
+    const appOrigin = (
+      process.env.NEXTAUTH_URL ||
+      process.env.NEXT_PUBLIC_APP_URL ||
+      req.nextUrl.origin
+    ).replace(/\/$/, "");
+    const resetUrl = `${appOrigin}/reset-password?token=${resetToken}`;
 
     await resend.emails.send({
-      from: "onboarding@resend.dev", // Replace with your verified Resend email
-      to: email,
+      from: "onboarding@resend.dev",
+      to: user.email,
       subject: "Password Reset Request",
       html: `
         <p>You requested a password reset. Click the link below to reset your password:</p>
         <p><a href="${resetUrl}">Reset your password</a></p>
-        <p>This link is valid for 5 min.</p>
+        <p>This link is valid for 15 minutes.</p>
         <p>If you did not request this, please ignore this email.</p>
       `,
     });
 
-    return NextResponse.json(
-      { message: "Password reset email sent successfully." },
-      { status: 200 }
-    );
-  } catch (error: any) {
+    return NextResponse.json({ message: GENERIC_MESSAGE }, { status: 200 });
+  } catch (error) {
     console.error("Forgot password error:", error);
     return NextResponse.json(
-      { error: error.message || "Internal server error" },
+      { error: "Internal server error" },
       { status: 500 }
     );
   }

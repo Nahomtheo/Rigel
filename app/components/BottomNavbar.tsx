@@ -27,7 +27,8 @@ export default function BottomNavbar() {
   ];
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-50 bg-[var(--bar-surface)] border-t border-[var(--border)] shadow-2xl md:hidden">
+    <nav className="fixed inset-x-0 bottom-0 z-50 border-t border-[var(--line)] bg-[var(--card)]/92 backdrop-blur-xl shadow-[0_-8px_28px_color-mix(in_srgb,var(--bg)_28%,transparent)] md:hidden">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[var(--hi)]/55 to-transparent" />
       <div className="flex h-16 items-center justify-around px-2">
         {navItems.map((item) => {
           // Only render authRequired items if session exists
@@ -43,14 +44,14 @@ export default function BottomNavbar() {
               href={item.href}
               aria-current={isActive ? "page" : undefined}
               className={clsx(
-                "flex flex-col items-center justify-center gap-1 text-xs font-medium py-1 px-2 rounded-lg transition-all",
+                "flex min-w-0 flex-col items-center justify-center gap-0.5 text-xs font-medium py-1.5 px-2.5 rounded-full transition-all",
                 isActive
-                  ? "text-[var(--accent)] font-semibold bg-[var(--accent)]/10"
-                  : "text-[var(--muted)] hover:text-[var(--gold)] hover:bg-[var(--surface-soft)]"
+                  ? "bg-[var(--main)] text-[var(--on)] font-semibold shadow-[0_4px_14px_color-mix(in_srgb,var(--main)_32%,transparent)]"
+                  : "text-[var(--soft)] hover:text-[var(--ink)] hover:bg-[var(--line)]/40"
               )}
             >
-              <Icon className={clsx("w-5 h-5", isActive ? "text-[var(--accent)]" : "text-[var(--muted)]")} />
-              <span className="sr-only sm:not-sr-only text-[10px] sm:text-xs">{item.name}</span>
+              <Icon className={clsx("w-5 h-5", isActive ? "text-[var(--on)]" : "text-current")} />
+              <span className="not-sr-only whitespace-nowrap text-[10px] sm:text-xs">{item.name}</span>
             </Link>
           );
         })}

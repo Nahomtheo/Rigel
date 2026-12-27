@@ -3,6 +3,8 @@ import { connectDB } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin-auth";
 import Listing from "@/models/Listing";
 
+const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 export async function GET(req: Request) {
   const { response } = await requireAdmin();
   if (response) return response;
@@ -12,7 +14,7 @@ export async function GET(req: Request) {
 
     const { searchParams } = new URL(req.url);
     const status = searchParams.get("status");
-    const search = searchParams.get("search") || "";
+    const search = (searchParams.get("search") || "").trim().slice(0, 80);
     const featured = searchParams.get("featured");
 
     const query: Record<string, unknown> = {};
@@ -26,9 +28,10 @@ export async function GET(req: Request) {
     }
 
     if (search) {
+      const safeSearch = escapeRegex(search);
       query.$or = [
-        { title: { $regex: search, $options: "i" } },
-        { description: { $regex: search, $options: "i" } },
+        { title: { $regex: safeSearch, $options: "i" } },
+        { description: { $regex: safeSearch, $options: "i" } },
       ];
     }
 

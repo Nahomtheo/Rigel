@@ -335,6 +335,7 @@ export default function CreateListingPage() {
     title: '',
     description: '',
     price: '',
+    discountedPrice: '',
     category: '',
     subcategory: '',
     isElectric: false,
@@ -453,6 +454,7 @@ export default function CreateListingPage() {
         body: JSON.stringify({
           ...formData,
           price: parseFloat(formData.price),
+          discountedPrice: formData.discountedPrice ? parseFloat(formData.discountedPrice) : null,
           images: allImg,
           searchKeywords,
         }),
@@ -599,7 +601,6 @@ export default function CreateListingPage() {
                   required
                 />
               </div>
-
               <div>
                 <label className="block text-sm font-medium text-amber-200/80 mb-2">
                   <FileText className="inline w-4 h-4 mr-1 text-amber-400/70" />
@@ -628,6 +629,19 @@ export default function CreateListingPage() {
                   className="w-full px-4 py-3 bg-[#211a14] border border-amber-900/30 text-stone-100 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition-all placeholder:text-stone-500"
                   required
                 />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-amber-200/80 mb-2">Discounted price (ETB, optional)</label>
+                <input
+                  type="number"
+                  min="0"
+                  max={formData.price || undefined}
+                  value={formData.discountedPrice}
+                  onChange={(e) => setFormData(prev => ({ ...prev, discountedPrice: e.target.value }))}
+                  placeholder="Leave blank for no discount"
+                  className="w-full px-4 py-3 bg-[#211a14] border border-amber-900/30 text-stone-100 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition-all placeholder:text-stone-500"
+                />
+                <p className="mt-1 text-xs text-stone-400">Enter a price lower than the regular price to show a discount.</p>
               </div>
             </div>
           </div>

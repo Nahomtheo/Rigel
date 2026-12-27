@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect, useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronLeft, ChevronRight, Play, Images } from "lucide-react";
+import { ChevronLeft, ChevronRight, Play } from "lucide-react";
 import Image from "next/image";
 
 type ImageType = {
@@ -129,12 +129,6 @@ export default function ListingSlider({ images }: { images: ImageType[] }) {
     )}
   </motion.div>
 </AnimatePresence>
-
-      {/* Counter */}
-      <div className="absolute right-4 top-4 z-30 flex items-center gap-2 rounded-full bg-black/40 px-3 py-1.5 text-xs text-white backdrop-blur-lg select-none pointer-events-none">
-        <Images size={14} />
-        {current + 1}/{images.length}
-      </div>
 
       {/* Navigation Arrows */}
       {images.length > 1 && (

@@ -1,7 +1,11 @@
 'use client';
 import { useState } from 'react';
 import ListingSlider from './Listingslider';
-import { MapPin, Heart, Zap, Car, Calendar, Home, Shirt, Star } from 'lucide-react';
+import {
+  MapPin, Heart, Zap, Car, Calendar, Home, Shirt, Star, User, Sparkles,
+  Smartphone, CookingPot, Footprints, Armchair, Gem, Watch, Luggage,
+  Dumbbell, Gamepad2, BookOpen, Wrench, HeartPulse, Package,
+} from 'lucide-react';
 import { motion } from 'framer-motion';
 import Image from 'next/image';
 
@@ -9,6 +13,7 @@ interface ListingCardProps {
   id: string;
   title: string;
   price: number;
+  discountedPrice?: number | null;
   category: string;
   subcategory?: string;
   isElectric?: boolean;
@@ -22,6 +27,9 @@ interface ListingCardProps {
   images: any[];
   viewMode?: 'grid' | 'list';
   createdAt: string;
+  ownerName?: string;
+  ownerImage?: string | null;
+  initialLiked?: boolean;
 }
 
 const categoryIcons = {
@@ -29,13 +37,22 @@ const categoryIcons = {
   rental: Calendar,
   housing: Home,
   clothes: Shirt,
-};
-
-const categoryColors = {
-  car: 'bg-blue-600/90 dark:bg-blue-500/90',
-  rental: 'bg-purple-600/90 dark:bg-purple-500/90',
-  housing: 'bg-amber-600/90 dark:bg-amber-500/90',
-  clothes: 'bg-pink-600/90 dark:bg-pink-500/90',
+  cosmetics: Sparkles,
+  electronics: Smartphone,
+  household: CookingPot,
+  shoes: Footprints,
+  perfumes: Sparkles,
+  furniture: Armchair,
+  jewelry: Gem,
+  accessories: Watch,
+  bags: Luggage,
+  sports: Dumbbell,
+  toys: Gamepad2,
+  books: BookOpen,
+  tools: Wrench,
+  beauty: Sparkles,
+  health: HeartPulse,
+  other: Package,
 };
 
 const childVariants = {
@@ -51,6 +68,7 @@ export default function ListingCard({
   id,
   title,
   price,
+  discountedPrice,
   category,
   subcategory,
   isElectric,
@@ -60,10 +78,37 @@ export default function ListingCard({
   images,
   viewMode = 'grid',
   createdAt,
+  ownerName,
+  ownerImage,
+  initialLiked = false,
 }: ListingCardProps) {
-  const [isLiked, setIsLiked] = useState(false);
+  const [isLiked, setIsLiked] = useState(initialLiked);
+  const [likePending, setLikePending] = useState(false);
+
+  const handleToggleLike = async (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (likePending) return;
+
+    const nextLiked = !isLiked;
+    setIsLiked(nextLiked);
+    setLikePending(true);
+    try {
+      const res = await fetch(`/api/listings/${id}/like`, { method: 'POST' });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setIsLiked(!nextLiked);
+      } else {
+        setIsLiked(Boolean(data.data?.liked));
+      }
+    } catch {
+      setIsLiked(!nextLiked);
+    } finally {
+      setLikePending(false);
+    }
+  };
   const CategoryIcon = categoryIcons[category as keyof typeof categoryIcons] || Home;
-  const categoryColor = categoryColors[category as keyof typeof categoryColors] || 'bg-gray-600/90 dark:bg-gray-500/90';
+  const hasDiscount = typeof discountedPrice === 'number' && discountedPrice > 0 && discountedPrice < price;
 
   const isListView = viewMode === 'list';
   const isUnavailable = availability === 'sold' || availability === 'rented';
@@ -112,31 +157,36 @@ export default function ListingCard({
         <div className="absolute top-3 left-3 right-3 flex justify-between items-start z-30 leading-normal">
           <div className="flex items-center space-x-1.5">
             {isFeatured && (
-              <span className="bg-amber-400 text-amber-950 px-2 py-1 rounded-full text-xs font-bold flex items-center shadow-lg backdrop-blur-md">
-                <Star className="w-3 h-3 mr-0.5 fill-current" />
+              <span className="bg-[var(--card)]/90 text-[var(--ink)] border border-[var(--line)] px-2 py-1 rounded-full text-xs font-bold flex items-center shadow-lg backdrop-blur-md">
+                <Star className="w-3 h-3 mr-0.5 fill-current text-[var(--main)]" />
                 Featured
               </span>
             )}
-            <span className={`${categoryColor} text-white px-2.5 py-1 rounded-full text-xs font-semibold flex items-center shadow-lg backdrop-blur-md`}>
-              <CategoryIcon className="w-3 h-3 mr-1" />
-              {category.charAt(0).toUpperCase() + category.slice(1)}
+            <span
+              role="img"
+              aria-label={`${category} category`}
+              title={category}
+              className="bg-[var(--card)]/90 text-[var(--ink)] border border-[var(--line)] p-1.5 rounded-full flex items-center shadow-lg backdrop-blur-md"
+            >
+              <CategoryIcon aria-hidden="true" className="w-3.5 h-3.5" />
             </span>
             {isElectric && (
-              <span className="bg-emerald-600/90 text-white px-2 py-1 rounded-full text-xs font-semibold flex items-center shadow-lg backdrop-blur-md">
-                <Zap className="w-3 h-3 mr-0.5 fill-current" />
-                Electric
+              <span
+                role="img"
+                aria-label="Electric"
+                title="Electric"
+                className="bg-[var(--card)]/90 text-[var(--ink)] border border-[var(--line)] p-1.5 rounded-full flex items-center shadow-lg backdrop-blur-md"
+              >
+                <Zap aria-hidden="true" className="w-3.5 h-3.5 fill-current" />
               </span>
             )}
           </div>
 
           <button
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              setIsLiked(!isLiked);
-            }}
-            className="p-2 bg-white/95 dark:bg-gray-800/95 rounded-full hover:bg-white dark:hover:bg-gray-700 transition-all shadow-md transform hover:scale-110 active:scale-95"
-            aria-label="Toggle like"
+            onClick={handleToggleLike}
+            disabled={likePending}
+            className="p-2 bg-[var(--card)]/90 border border-[var(--line)] rounded-full hover:scale-110 active:scale-95 transition-all shadow-md"
+            aria-label={isLiked ? 'Unlike listing' : 'Like listing'}
           >
             <Heart
               className={`w-3.5 h-3.5 transition-colors ${
@@ -150,9 +200,7 @@ export default function ListingCard({
           <div className="absolute inset-0 z-20 bg-black/55 backdrop-blur-[1px] flex items-center justify-center pointer-events-none">
             <span
               className={`px-4 py-1.5 rounded-full text-sm font-black uppercase tracking-widest border-2 shadow-2xl ${
-                availability === 'sold'
-                  ? 'bg-red-600/90 border-red-400 text-white'
-                  : 'bg-amber-600/90 border-amber-300 text-white'
+                'bg-[var(--card)]/95 border-[var(--line)] text-[var(--ink)]'
               }`}
             >
               {unavailableLabel}
@@ -165,17 +213,17 @@ export default function ListingCard({
 
       {/* Content Side */}
       <div 
-        className={`p-5 flex flex-col flex-grow bg-[var(--surface)] backdrop-blur-md justify-between leading-normal mt-0 border-t-0 border-l-0 ${
+        className={`p-5 flex flex-col flex-grow bg-[var(--card)] backdrop-blur-md justify-between leading-normal mt-0 border-t-0 border-l-0 ${
           isListView ? 'rounded-b-xl sm:rounded-bl-none sm:rounded-r-xl' : 'rounded-b-xl'
         }`}
       >
         <motion.div variants={childVariants as any} className="mb-2">
           <div className="flex items-start justify-between gap-4">
-            <h3 className="font-bold text-[var(--app-text)] line-clamp-2 group-hover:text-[var(--accent)] transition-colors text-base md:text-lg tracking-tight flex-1">
+            <h3 className="font-bold text-[var(--ink)] line-clamp-2 group-hover:text-[var(--main)] transition-colors text-base md:text-lg tracking-tight flex-1">
               {title}
             </h3>
             {subcategory && (
-              <span className="text-[10px] font-bold text-[var(--gold)] uppercase tracking-wider bg-[var(--accent)]/10 px-1.5 py-0.5 rounded whitespace-nowrap self-start mt-1">
+              <span className="text-[10px] font-bold text-[var(--hi)] uppercase tracking-wider bg-[var(--main)]/10 px-1.5 py-0.5 rounded whitespace-nowrap self-start mt-1">
                 {subcategory.replace("_", " ")}
               </span>
             )}
@@ -183,22 +231,24 @@ export default function ListingCard({
         </motion.div>
 
         <div className="mt-auto space-y-3.5">
-          <motion.div variants={childVariants as any} className="flex items-baseline justify-between">
-            <div className="text-xl md:text-2xl font-black text-[var(--gold)] tracking-tight">
-              {price.toLocaleString()}{" "}
-              <span className="text-[10px] font-bold text-[var(--muted)] uppercase tracking-wider ml-0.5">
-                ETB
-              </span>
+          <motion.div variants={childVariants as any} className="flex items-baseline justify-between gap-3">
+            <div className="flex flex-wrap items-baseline gap-x-2 text-xl md:text-2xl font-black tracking-tight">
+              {hasDiscount && <span className="text-sm font-semibold text-[var(--soft)] line-through">{price.toLocaleString()} ETB</span>}
+              <span className="text-[var(--hi)]">{(hasDiscount ? discountedPrice : price)?.toLocaleString()} <span className="text-[10px] font-bold text-[var(--soft)] uppercase tracking-wider">ETB</span></span>
             </div>
-            <div className="text-[11px] font-medium text-[var(--muted)]">
-              {formatDate(createdAt)}
-            </div>
+            <span className="whitespace-nowrap text-[11px] font-medium text-[var(--soft)]">{formatDate(createdAt)}</span>
           </motion.div>
 
-          <motion.div variants={childVariants as any} className="pt-2 border-t border-[var(--border)]">
-            <div className="flex items-center text-xs font-medium text-[var(--muted)]">
-              <MapPin className="w-3.5 h-3.5 mr-1 text-[var(--muted)] flex-shrink-0" />
+          <motion.div variants={childVariants as any} className="pt-2 border-t border-[var(--line)] flex items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center text-xs font-medium text-[var(--soft)]">
+              <MapPin className="w-3.5 h-3.5 mr-1 text-[var(--soft)] flex-shrink-0" />
               <span className="truncate">{getLocationString()}</span>
+            </div>
+            <div className="flex min-w-0 max-w-[55%] items-center gap-1.5 text-[11px] font-semibold text-[var(--ink)]" title={ownerName || 'Unknown seller'}>
+              <span className="relative h-6 w-6 flex-shrink-0 overflow-hidden rounded-full bg-[var(--main)]/15 ring-1 ring-[var(--line)]">
+                {ownerImage ? <Image src={ownerImage} alt="" fill sizes="24px" className="object-cover" /> : <User className="m-1 h-4 w-4 text-[var(--main)]" />}
+              </span>
+              <span className="truncate">{ownerName || 'Unknown seller'}</span>
             </div>
           </motion.div>
         </div>

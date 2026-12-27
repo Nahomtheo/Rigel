@@ -12,6 +12,7 @@ export default function SignupPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
+    brandName: '',
     email: '',
     phone: '',
     password: '',
@@ -45,6 +46,7 @@ export default function SignupPage() {
         },
         body: JSON.stringify({
           name: formData.name,
+          brandName: formData.brandName,
           email: formData.email,
           phone: formData.phone,
           password: formData.password,
@@ -100,6 +102,19 @@ export default function SignupPage() {
                 className="w-full bg-[#18130e] px-4 py-3 border border-amber-900/30 rounded-lg text-stone-100 placeholder-stone-500 focus:ring-2 focus:ring-amber-500 focus:border-transparent transition-all outline-none"
                 required
               />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-amber-200/80 mb-2">Brand or display name (optional)</label>
+              <input
+                type="text"
+                value={formData.brandName}
+                onChange={(e) => setFormData(prev => ({ ...prev, brandName: e.target.value }))}
+                placeholder="Your shop or brand name"
+                maxLength={60}
+                className="w-full bg-[#18130e] px-4 py-3 border border-amber-900/30 rounded-lg text-stone-100 placeholder-stone-500 focus:ring-2 focus:ring-amber-500 focus:border-transparent transition-all outline-none"
+              />
+              <p className="mt-1 text-xs text-stone-400">This is the name buyers see on your profile and listings.</p>
             </div>
 
             {/* Email */}

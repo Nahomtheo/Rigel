@@ -8,7 +8,7 @@ export function getGenerativeModel() {
   return genAI.getGenerativeModel({
     model: MODEL_NAME,
     generationConfig: {
-      maxOutputTokens: 2048,
+      maxOutputTokens: 768,
       temperature: 0.7,
       candidateCount: 1,
     },

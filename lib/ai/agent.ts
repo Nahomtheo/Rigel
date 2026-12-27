@@ -3,8 +3,8 @@ import { getGenerativeModel } from "./model";
 import { SYSTEM_PROMPT } from "./systemPrompt";
 import { toolDeclarations, executeTool, ToolName } from "./tools";
 
-const MAX_TOOL_ROUNDS = 2;
-const MAX_HISTORY_MESSAGES = 10;
+const MAX_TOOL_ROUNDS = 1;
+const MAX_HISTORY_MESSAGES = 8;
 
 interface ChatMessage {
   role: "user" | "assistant";

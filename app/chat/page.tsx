@@ -43,34 +43,43 @@ export default function ChatPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  const fetchConversations = async () => {
+  const fetchConversations = async (silent = false) => {
     if (!session?.user?.email) return;
-    setLoading(true);
+    if (!silent) setLoading(true);
     try {
-      const userId = (session.user as any ).id || session.user.email;
-      const res = await fetch(`/api/conversation?userId=${userId}`);
+      const res = await fetch('/api/conversation');
       const data = await res.json();
-      setConversations(data);
+      setConversations(Array.isArray(data) ? data : []);
     } catch (error) {
       console.error('Error fetching conversations:', error);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
   const fetchMessages = async (conversationId: string) => {
     try {
-      const res = await fetch(`/api/message/${conversationId}`);
+      const [res] = await Promise.all([
+        fetch(`/api/message/${conversationId}`),
+        fetch('/api/conversation/read', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ conversationId }),
+        }),
+      ]);
       const data = await res.json();
-      setMessages(data);
-      
-      // Mark as read
-      const userId = (session?.user as any ).id || session?.user?.email;
-      await fetch('/api/conversation/read', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ conversationId, userId }),
-      });
+      setMessages(Array.isArray(data) ? data : []);
+
+      const uid = (session?.user as { id?: string } | undefined)?.id;
+      if (uid) {
+        setConversations(prev =>
+          prev.map(c =>
+            c._id === conversationId
+              ? { ...c, unreadCounts: { ...(c.unreadCounts || {}), [uid]: 0 } }
+              : c
+          )
+        );
+      }
     } catch (error) {
       console.error('Error fetching messages:', error);
     }
@@ -79,8 +88,9 @@ export default function ChatPage() {
   const sendMessage = async () => {
     if (!newMessage.trim() || !selectedConversation || !(session?.user as any).id) return;
     
+    const tempId = `temp-${Date.now()}`;
     const tempMessage: Message = {
-      _id: Date.now().toString(),
+      _id: tempId,
       conversationId: selectedConversation._id,
       senderId: (session?.user as any).id,
       text: newMessage.trim(),
@@ -89,6 +99,13 @@ export default function ChatPage() {
 
     setMessages(prev => [...prev, tempMessage]);
     setNewMessage('');
+    setConversations(prev =>
+      prev.map(c =>
+        c._id === selectedConversation._id
+          ? { ...c, lastMessage: tempMessage.text, lastMessageAt: tempMessage.createdAt }
+          : c
+      )
+    );
     
     try {
       const response = await fetch('/api/message', {
@@ -102,7 +119,13 @@ export default function ChatPage() {
       });
       
       if (response.ok) {
-        fetchConversations();
+        const saved: Message = await response.json();
+        setMessages(prev => {
+          const withoutDup = prev.filter(m => m._id !== saved._id);
+          return withoutDup.map(m => (m._id === tempId ? saved : m));
+        });
+      } else {
+        setMessages(prev => prev.filter(m => m._id !== tempId));
       }
     } catch (error) {
       console.error('Error sending message:', error);
@@ -113,59 +136,66 @@ export default function ChatPage() {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  useEffect(() => {
-    if (session) {
-      fetchConversations();
-    }
-  }, [session]);
+  const selectedConversationId = selectedConversation?._id;
 
   useEffect(() => {
-    if (selectedConversation) {
-      fetchMessages(selectedConversation._id);
+    if (session?.user?.email) {
+      fetchConversations();
     }
-  }, [selectedConversation]);
+  }, [session?.user?.email]);
+
+  useEffect(() => {
+    if (selectedConversationId) {
+      fetchMessages(selectedConversationId);
+    }
+  }, [selectedConversationId]);
 
   useEffect(() => {
     scrollToBottom();
   }, [messages]);
 
-  // Real-time listener
+  // Persistent Pusher connection for inbox updates
   useEffect(() => {
-    if (!session) return;
+    if (!session?.user?.email) return;
 
-    const pusher = new Pusher(
-      process.env.NEXT_PUBLIC_PUSHER_KEY!,
-      {
-        cluster: process.env.NEXT_PUBLIC_PUSHER_CLUSTER!,
-      }
-    );
+    const pusher = new Pusher(process.env.NEXT_PUBLIC_PUSHER_KEY!, {
+      cluster: process.env.NEXT_PUBLIC_PUSHER_CLUSTER!,
+    });
 
-    // Listen for new messages in selected conversation
-    if (selectedConversation) {
-      const channel = pusher.subscribe(`chat-${selectedConversation._id}`);
-      channel.bind('new-message', (data: Message) => {
-        setMessages(prev => {
-          // Avoid duplicate messages
-          if (prev.find(m => m._id === data._id)) return prev;
-          return [...prev, data];
-        });
-      });
-    }
-
-    // Listen for inbox updates
     const inboxChannel = pusher.subscribe('inbox');
     inboxChannel.bind('update', () => {
-      fetchConversations();
+      fetchConversations(true);
     });
 
     return () => {
+      inboxChannel.unbind_all();
       pusher.unsubscribe('inbox');
-      if (selectedConversation) {
-        pusher.unsubscribe(`chat-${selectedConversation._id}`);
-      }
       pusher.disconnect();
     };
-  }, [session, selectedConversation]);
+  }, [session?.user?.email]);
+
+  // Subscribe to active conversation channel without reconnecting Pusher
+  useEffect(() => {
+    if (!session?.user?.email || !selectedConversationId) return;
+
+    const pusher = new Pusher(process.env.NEXT_PUBLIC_PUSHER_KEY!, {
+      cluster: process.env.NEXT_PUBLIC_PUSHER_CLUSTER!,
+    });
+
+    const channel = pusher.subscribe(`chat-${selectedConversationId}`);
+    channel.bind('new-message', (data: Message) => {
+      setMessages(prev => {
+        if (prev.some(m => m._id === data._id)) return prev;
+        return [...prev, data];
+      });
+    });
+
+    return () => {
+      channel.unbind_all();
+      pusher.unsubscribe(`chat-${selectedConversationId}`);
+      pusher.disconnect();
+    };
+  }, [session?.user?.email, selectedConversationId]);
 
   const formatTime = (dateString: string | null) => {
     if (!dateString) return '';
@@ -353,7 +383,7 @@ export default function ChatPage() {
                   {/* Messages */}
                   <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-[#0d0a08]">
                     {messages.map((msg) => {
-                      const isOwnMessage = msg.senderId === (session.user as any )?.id;
+                      const isOwnMessage = msg.senderId.trim().toLowerCase() === String((session.user as any)?.id || '').trim().toLowerCase();
                       return (
                         <div
                           key={msg._id}

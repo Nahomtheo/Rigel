@@ -21,7 +21,7 @@ export const topListingsDeclaration = {
       },
       limit: {
         type: SchemaType.NUMBER,
-        description: "Max results to return (default 5, max 10).",
+        description: "1 to 5 results; defaults to 5.",
       },
     },
     required: [],
@@ -38,7 +38,8 @@ export async function executeTopListings(args: TopListingsArgs) {
   await connectDB();
 
   const minRating = args.minRating ?? 3;
-  const limit = Math.min(args.limit ?? 5, 10);
+  const requestedLimit = Number.isFinite(args.limit) ? Math.floor(args.limit!) : 5;
+  const limit = Math.min(5, Math.max(1, requestedLimit));
 
   const filter: Record<string, unknown> = {
     status: "approved",

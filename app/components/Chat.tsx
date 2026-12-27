@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import Pusher from "pusher-js";
 import LogoLoader from "./LogoLoader";
 
@@ -22,7 +21,6 @@ export default function Chat({
   conversationId,
   userId,
 }: Props) {
-  const router = useRouter();
   const [messages, setMessages] = useState<Message[]>([]);
 
   const [text, setText] = useState("");
@@ -30,22 +28,24 @@ export default function Chat({
   const [loading, setLoading] = useState(true);
 
   const bottomRef = useRef<HTMLDivElement | null>( null );
-  console.log("Conversation ID in Chat Component:", conversationId , "User ID in Chat Component:", userId);
+  const sendingRef = useRef(false);
 
-  // fetch old messages
   const fetchMessages = async () => {
     try {
-      const res = await fetch(
-        `/api/message/${conversationId}`,{
-          method: "GET"
-        }
-      );
-
+      const res = await fetch(`/api/message/${conversationId}`, {
+        method: "GET",
+      });
+      if (!res.ok) throw new Error("Could not load messages");
       const data = await res.json();
-
-      setMessages(data);
+      setMessages((current) => {
+        const byId = new Map(current.map((message) => [message._id, message]));
+        for (const message of Array.isArray(data) ? data : []) byId.set(message._id, message);
+        return [...byId.values()].sort(
+          (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+        );
+      });
     } catch (error) {
-      console.log(error);
+      console.error(error);
     } finally {
       setLoading(false);
     }
@@ -55,15 +55,14 @@ export default function Chat({
   useEffect(() => {
     fetch("/api/conversation/read", {
       method: "POST",
-      body: JSON.stringify({
-        conversationId,
-        userId,
-      }),
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ conversationId }),
     });
-  }, [conversationId, userId]);
+  }, [conversationId]);
 
   // initial fetch
   useEffect(() => {
+    setLoading(true);
     fetchMessages();
   }, [conversationId]);
 
@@ -82,12 +81,11 @@ export default function Chat({
       `chat-${conversationId}`
     );
 
-    channel.bind(
-      "new-message",
-      (data: Message) => {
-        setMessages((prev) => [...prev, data]);
-      }
-    );
+    channel.bind("new-message", (data: Message) => {
+      setMessages((prev) =>
+        prev.some((m) => m._id === data._id) ? prev : [...prev, data]
+      );
+    });
 
     return () => {
       channel.unbind_all();
@@ -100,45 +98,58 @@ export default function Chat({
   // auto scroll
   useEffect(() => {
     bottomRef.current?.scrollIntoView({
-      behavior: "smooth",
+      behavior: "instant",
     });
   }, [messages]);
 
   const send = async () => {
-  if (!text.trim()) return;
+    const messageText = text.trim();
+    if (!messageText || sendingRef.current) return;
+    sendingRef.current = true;
 
-  const tempMessage: Message = {
-    _id: Date.now().toString(),
-    conversationId,
-    senderId: userId,
-    text,
-    createdAt: new Date().toISOString(),
+    const tempId = `temp-${Date.now()}`;
+    const tempMessage: Message = {
+      _id: tempId,
+      conversationId,
+      senderId: userId,
+      text: messageText,
+      createdAt: new Date().toISOString(),
+    };
+
+    setMessages((prev) => [...prev, tempMessage]);
+    setText("");
+
+    try {
+      const res = await fetch("/api/message", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          conversationId,
+          text: tempMessage.text,
+        }),
+      });
+      if (res.ok) {
+        const saved: Message = await res.json();
+        setMessages((prev) => {
+          const withoutTempOrDuplicate = prev.filter(
+            (m) => m._id !== tempId && m._id !== saved._id
+          );
+          return [...withoutTempOrDuplicate, saved].sort(
+            (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+          );
+        });
+      } else {
+        setMessages((prev) => prev.filter((m) => m._id !== tempId));
+      }
+    } catch (error) {
+      console.error(error);
+      setMessages((prev) => prev.filter((m) => m._id !== tempId));
+    } finally {
+      sendingRef.current = false;
+    }
   };
-
-  // instantly show message
-  setMessages((prev) => [...prev, tempMessage]);
-
-  setText("");
-
-  try {
-    await fetch("/api/message", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-
-      body: JSON.stringify({
-        conversationId,
-        senderId: userId,
-        text: tempMessage.text,
-      }),
-    });
-
-    
-  } catch (error) {
-    console.log(error);
-  }
-};
    
 
   if (loading) {
@@ -148,27 +159,26 @@ export default function Chat({
 
 
   return (
-    <div className="max-w-2xl mx-auto h-screen flex flex-col pt-[var(--page-top)]">
+    <div className="max-w-3xl mx-auto h-[calc(100dvh-var(--page-top))] flex flex-col bg-[#0d0a08] text-stone-100">
       {/* messages */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-3">
+      <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-3">
         {messages.map((m) => {
-          const isMine =
-            m.senderId === userId;
+          const isMine = m.senderId.trim().toLowerCase() === userId.trim().toLowerCase();
 
           return (
             <div
               key={m._id}
-              className={`flex ${
+              className={`flex w-full ${
                 isMine
                   ? "justify-end"
                   : "justify-start"
               }`}
             >
               <div
-                className={`max-w-xs px-4 py-2 rounded-2xl ${
+                className={`max-w-[85%] sm:max-w-[70%] break-words px-4 py-2 rounded-2xl shadow-sm ${
                   isMine
-                    ? "bg-blue-500 text-white"
-                    : "bg-gray-200"
+                    ? "bg-gradient-to-br from-amber-400 to-amber-600 text-stone-950 rounded-br-md"
+                    : "bg-[#211a14] text-stone-100 border border-amber-900/30 rounded-bl-md"
                 }`}
               >
                 <p>{m.text}</p>
@@ -187,19 +197,24 @@ export default function Chat({
       </div>
 
       {/* input */}
-      <div className="border-t p-3 flex gap-2">
+      <div className="border-t border-amber-900/30 bg-[#18130e] p-3 sm:p-4 flex gap-2">
         <input
           value={text}
-          onChange={(e) =>
-            setText(e.target.value)
-          }
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              send();
+            }
+          }}
           placeholder="Type a message..."
-          className="flex-1 border rounded-xl px-4 py-2 outline-none"
+          className="min-w-0 flex-1 bg-[#211a14] border border-amber-900/30 rounded-xl px-4 py-2 outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/30"
         />
 
         <button
           onClick={send}
-          className="bg-blue-500 text-white px-5 rounded-xl"
+          disabled={!text.trim()}
+          className="bg-gradient-to-r from-amber-500 to-amber-600 text-stone-950 font-semibold px-4 sm:px-5 rounded-xl disabled:opacity-50 disabled:cursor-not-allowed"
         >
           Send
         </button>

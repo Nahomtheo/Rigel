@@ -134,6 +134,7 @@ export default function UpdateListingPage({ params }: { params: Promise<{ id: st
     title: '',
     description: '',
     price: '',
+    discountedPrice: '',
     category: '',
     subcategory: '',
     isElectric: false,
@@ -161,6 +162,7 @@ export default function UpdateListingPage({ params }: { params: Promise<{ id: st
             title: data.title || '',
             description: data.description || '',
             price: data.price != null ? String(data.price) : '',
+            discountedPrice: data.discountedPrice != null ? String(data.discountedPrice) : '',
             category: data.category || '',
             subcategory: data.subcategory || '',
             isElectric: data.isElectric || false,
@@ -272,6 +274,7 @@ export default function UpdateListingPage({ params }: { params: Promise<{ id: st
           ...formData,
           id: listingId,
           price: parseFloat(formData.price),
+          discountedPrice: formData.discountedPrice ? parseFloat(formData.discountedPrice) : null,
           images: [...existingImages, ...imagesObj],
           searchKeywords,
         }),
@@ -457,6 +460,19 @@ export default function UpdateListingPage({ params }: { params: Promise<{ id: st
                   className={inputClasses}
                   required
                 />
+              </div>
+              <div>
+                <label className={labelClasses}>Discounted price (ETB, optional)</label>
+                <input
+                  type="number"
+                  min="0"
+                  max={formData.price || undefined}
+                  value={formData.discountedPrice}
+                  onChange={(e) => setFormData(prev => ({ ...prev, discountedPrice: e.target.value }))}
+                  placeholder="Leave blank for no discount"
+                  className={inputClasses}
+                />
+                <p className="mt-1 text-xs text-[var(--soft)]">Must be lower than the regular price.</p>
               </div>
             </div>
           </div>

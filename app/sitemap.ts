@@ -14,6 +14,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: "https://rigelcars.com",
       lastModified: new Date(),
     },
+    ...["/search", "/privacy"].map((path) => ({
+      url: `https://rigelcars.com${path}`,
+      lastModified: new Date(),
+      changeFrequency: "weekly" as const,
+      priority: path === "/search" ? 0.8 : 0.3,
+    })),
     ...listings.map((listing) => ({
       // Wrap that fetched field inside your slugify helper function
       url: `https://rigelcars.com/listing/${slugify(listing.title)}-${listing._id}`,

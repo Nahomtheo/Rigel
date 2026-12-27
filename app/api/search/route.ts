@@ -1,28 +1,38 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/auth';
 import { connectDB } from '@/lib/db';
 import Listing from '@/models/Listing';
-import  "@/models/User" // add this when you want to populate the owner field with user details
+import User from '@/models/User';
+
+const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const readPositiveInt = (value: string | null, fallback: number, maximum: number) => {
+  if (!value || !/^\d+$/.test(value)) return fallback;
+  const parsed = Number(value);
+  return Number.isSafeInteger(parsed) && parsed > 0 ? Math.min(parsed, maximum) : fallback;
+};
 
 export async function GET(request: NextRequest) {
   try {
     await connectDB();
     
     const { searchParams } = new URL(request.url);
-    const query = searchParams.get('q') || '';
-    const category = searchParams.get('category') || '';
-    const subcategory = searchParams.get('subcategory') || '';
-    const city = searchParams.get('city') || '';
-    const region = searchParams.get('region') || '';
+    const query = (searchParams.get('q') || '').trim().slice(0, 80);
+    const category = (searchParams.get('category') || '').trim().slice(0, 40);
+    const subcategory = (searchParams.get('subcategory') || '').trim().slice(0, 40);
+    const city = (searchParams.get('city') || '').trim().slice(0, 80);
+    const region = (searchParams.get('region') || '').trim().slice(0, 80);
     const minPrice = searchParams.get('minPrice');
     const maxPrice = searchParams.get('maxPrice');
     const isElectric = searchParams.get('isElectric');
-    const page = parseInt(searchParams.get('page') || '1');
-    const limit = parseInt(searchParams.get('limit') || '12');
+    const page = readPositiveInt(searchParams.get('page'), 1, 1_000);
+    const limit = readPositiveInt(searchParams.get('limit'), 12, 24);
     const sort = searchParams.get('sort') || 'newest';
     const includeUnavailable = searchParams.get('includeUnavailable') === 'true';
 
     // Build query
-    const filter: any = {};
+    const filter: Record<string, unknown> = {};
+    filter.status = 'approved';
 
     // Hide sold/rented listings unless explicitly requested.
     // Legacy documents have no `availability` field, so treat them as active.
@@ -44,17 +54,26 @@ export async function GET(request: NextRequest) {
 
     // Location filter (Ethiopian regions and cities)
     if (city) {
-      filter['location.city'] = { $regex: city, $options: 'i' };
+      filter['location.city'] = { $regex: escapeRegex(city), $options: 'i' };
     }
     if (region) {
-      filter['location.region'] = { $regex: region, $options: 'i' };
+      filter['location.region'] = { $regex: escapeRegex(region), $options: 'i' };
     }
 
     // Price filter
     if (minPrice || maxPrice) {
-      filter.price = {};
-      if (minPrice) filter.price.$gte = parseInt(minPrice);
-      if (maxPrice) filter.price.$lte = parseInt(maxPrice);
+      const priceFilter: Record<string, number> = {};
+      const min = minPrice === null ? undefined : Number(minPrice);
+      const max = maxPrice === null ? undefined : Number(maxPrice);
+      if ((min !== undefined && (!Number.isFinite(min) || min < 0)) || (max !== undefined && (!Number.isFinite(max) || max < 0))) {
+        return NextResponse.json({ success: false, error: 'Invalid price filter' }, { status: 400 });
+      }
+      if (min !== undefined && max !== undefined && min > max) {
+        return NextResponse.json({ success: false, error: 'Minimum price must not exceed maximum price' }, { status: 400 });
+      }
+      if (min !== undefined) priceFilter.$gte = min;
+      if (max !== undefined) priceFilter.$lte = max;
+      filter.price = priceFilter;
     }
 
     // Electric vehicle filter
@@ -62,10 +81,18 @@ export async function GET(request: NextRequest) {
       filter.isElectric = true;
     }
 
+    let matchingOwnerIds: unknown[] = [];
+
     // Text search (Amharic and English support)
     if (query) {
-      const searchRegex = new RegExp(query, 'i');
-      filter.$or = [
+      const searchRegex = new RegExp(escapeRegex(query), 'i');
+      const matchingOwners = await User.find({ name: searchRegex })
+        .select('_id')
+        .limit(50)
+        .lean();
+      matchingOwnerIds = matchingOwners.map((owner) => owner._id);
+
+      const searchConditions: Record<string, unknown>[] = [
         { title: searchRegex },
         { description: searchRegex },
         { 'location.city': searchRegex },
@@ -73,6 +100,7 @@ export async function GET(request: NextRequest) {
         { 'location.subcity': searchRegex },
         { 'location.landmark': searchRegex },
         { searchKeywords: searchRegex },
+        { owner: { $in: matchingOwnerIds } },
       ];
       
       // Special Ethiopian search terms
@@ -90,14 +118,18 @@ export async function GET(request: NextRequest) {
       // Add translated terms to search
       for (const [amharic, english] of Object.entries(ethiopianTerms)) {
         if (query.includes(amharic)) {
-          filter.$or.push({ category: new RegExp(english, 'i') });
-          filter.$or.push({ searchKeywords: new RegExp(english, 'i') });
+          searchConditions.push({ category: new RegExp(english, 'i') });
+          searchConditions.push({ searchKeywords: new RegExp(english, 'i') });
         }
       }
+      filter.$or = searchConditions;
     }
 
     // Sorting - featured listings always come first
-    let sortOption: any  = { isFeatured: -1, createdAt: -1 }; // Default: newest first
+    let sortOption: Record<string, 1 | -1> = {
+      isFeatured: -1,
+      createdAt: -1,
+    }; // Default: newest first
     switch (sort) {
       case 'price-low':
         sortOption = { isFeatured: -1, price: 1 };
@@ -113,15 +145,30 @@ export async function GET(request: NextRequest) {
     // Pagination
     const skip = (page - 1) * limit;
 
-    const [listings, total] = await Promise.all([
-      Listing.find(filter)
+    const session = await getServerSession(authOptions);
+    const currentUser = session?.user?.email
+      ? await User.findOne({ email: session.user.email }).select('_id').lean()
+      : null;
+    const currentUserId = currentUser?._id?.toString();
+
+    const [rawListings, total] = await Promise.all([
+      Listing.find(filter as never)
         .sort(sortOption)
         .skip(skip)
         .limit(limit)
-        .populate('owner', 'name email phone isPremium profileImage')
+        .select('title price discountedPrice category subcategory isElectric isFeatured availability location images createdAt views likesCount likedBy owner')
+        .populate('owner', 'name brandName isPremium profileImage')
         .lean(),
-      Listing.countDocuments(filter),
+      Listing.countDocuments(filter as never),
     ]);
+
+    const listings = rawListings.map((item) => {
+      const { likedBy, ...rest } = item as typeof item & { likedBy?: { toString(): string }[] };
+      const isLiked = Boolean(
+        currentUserId && Array.isArray(likedBy) && likedBy.some((id) => id.toString() === currentUserId)
+      );
+      return { ...rest, isLiked };
+    });
 
     return NextResponse.json({
       success: true,
@@ -134,6 +181,12 @@ export async function GET(request: NextRequest) {
           pages: Math.ceil(total / limit),
         },
       },
+    }, {
+      headers: {
+        'Cache-Control': currentUserId
+          ? 'private, no-store'
+          : 'public, s-maxage=15, stale-while-revalidate=45',
+      },
     });
   } catch (error) {
   console.error("Search error:", error);
@@ -141,7 +194,7 @@ export async function GET(request: NextRequest) {
   return NextResponse.json(
     {
       success:false,
-      error: error instanceof Error ? error.message : "Unknown error"
+      error: "Search is temporarily unavailable"
     },
     {status:500}
   );

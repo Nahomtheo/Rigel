@@ -34,13 +34,13 @@ export default function Pagination({
   const pages = getPageNumbers(currentPage, totalPages);
 
   return (
-    <nav className="flex items-center justify-center gap-1.5 mt-12">
+    <nav aria-label="Pagination" className="flex items-center justify-center gap-2 mt-12">
       <button
         type="button"
         disabled={currentPage <= 1}
         onClick={() => onPageChange(currentPage - 1)}
         aria-label="Previous page"
-        className="flex items-center gap-1 px-3 py-2 rounded-lg border border-neutral-200 bg-white text-sm font-medium text-neutral-600 hover:border-amber-300 hover:text-amber-600 disabled:opacity-40 disabled:pointer-events-none transition-all"
+        className="flex items-center gap-1 px-4 py-2 rounded-full border border-[var(--line)] bg-[var(--card)] text-sm font-medium text-[var(--soft)] hover:border-[var(--main)] hover:text-[var(--main)] disabled:opacity-40 disabled:pointer-events-none transition-all"
       >
         <ChevronLeft className="w-4 h-4" />
         Prev
@@ -48,7 +48,7 @@ export default function Pagination({
 
       {pages.map((page, i) =>
         page === '...' ? (
-          <span key={`ellipsis-${i}`} className="px-1.5 text-neutral-400 text-sm">
+          <span key={`ellipsis-${i}`} className="px-1.5 text-[var(--soft)] text-sm">
             ...
           </span>
         ) : (
@@ -56,10 +56,11 @@ export default function Pagination({
             key={page}
             type="button"
             onClick={() => onPageChange(page)}
-            className={`min-w-9 px-2.5 py-2 rounded-lg border text-sm font-semibold transition-all ${
+            aria-current={page === currentPage ? 'page' : undefined}
+            className={`min-w-9 px-3 py-2 rounded-full border text-sm font-semibold transition-all ${
               page === currentPage
-                ? 'bg-amber-500 text-white border-amber-500 shadow-md shadow-amber-500/25'
-                : 'bg-white text-neutral-600 border-neutral-200 hover:border-amber-300 hover:text-amber-600'
+                ? 'bg-[var(--main)] text-[var(--on)] border-[var(--main)] shadow-md'
+                : 'bg-[var(--card)] text-[var(--soft)] border-[var(--line)] hover:border-[var(--main)] hover:text-[var(--main)]'
             }`}
           >
             {page}
@@ -72,7 +73,7 @@ export default function Pagination({
         disabled={currentPage >= totalPages}
         onClick={() => onPageChange(currentPage + 1)}
         aria-label="Next page"
-        className="flex items-center gap-1 px-3 py-2 rounded-lg border border-neutral-200 bg-white text-sm font-medium text-neutral-600 hover:border-amber-300 hover:text-amber-600 disabled:opacity-40 disabled:pointer-events-none transition-all"
+        className="flex items-center gap-1 px-4 py-2 rounded-full border border-[var(--line)] bg-[var(--card)] text-sm font-medium text-[var(--soft)] hover:border-[var(--main)] hover:text-[var(--main)] disabled:opacity-40 disabled:pointer-events-none transition-all"
       >
         Next
         <ChevronRight className="w-4 h-4" />

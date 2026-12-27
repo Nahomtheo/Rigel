@@ -40,29 +40,29 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, Variants } from 'framer-motion';
 
 const categories = [
-  { id: 'car', name: 'Vehicles', icon: Car, image: '/images/car.jpeg', color: 'bg-blue-500' },
-  { id: 'rental', name: 'Rentals', icon: Calendar, image: '/images/car.jpeg', color: 'bg-purple-500' },
-  { id: 'housing', name: 'Housing', icon: Building2, image: '/images/house.jpeg', color: 'bg-orange-500' },
-  { id: 'clothes', name: 'Clothing', icon: Shirt, image: '/images/clothe.jpeg', color: 'bg-pink-500' },
-  { id: 'cosmetics', name: 'Cosmetics', icon: Sparkles, image: '/images/cosmotics.jpeg', color: 'bg-rose-500' },
-  { id: 'electronics', name: 'Electronics', icon: Smartphone, image: '/images/electronics.jpeg', color: 'bg-indigo-500' },
-  { id: 'household', name: 'Household & Equip', icon: CookingPot, image: '/images/household.jpeg', color: 'bg-yellow-500' },
-  { id: 'shoes', name: 'Shoes', icon: Footprints, image: '/images/shoes.jpeg', color: 'bg-green-500' },
-  { id: 'perfumes', name: 'Perfumes', icon: Sparkles, image: '/images/perfume.jpeg', color: 'bg-purple-600' },
-  { id: 'furniture', name: 'Furniture', icon: Armchair, image: '/images/furniture.jpeg', color: 'bg-amber-500' },
-  { id: 'jewelry', name: 'Jewelry', icon: Gem, image: '/images/jewlery.jpeg', color: 'bg-yellow-400' },
-  { id: 'accessories', name: 'Accessories', icon: Watch, image: '/images/accessories.jpeg', color: 'bg-teal-500' },
-  { id: 'bags', name: 'Bags & Luggage', icon: Luggage, image: '/images/bags.jpeg', color: 'bg-cyan-500' },
-  { id: 'sports', name: 'Sports & Outdoors', icon: Dumbbell, image: '/images/sports.jpeg', color: 'bg-lime-500' },
-  { id: 'toys', name: 'Toys & Games', icon: Gamepad2, image: '/images/toys.jpeg', color: 'bg-orange-600' },
-  { id: 'books', name: 'Books & Stationery', icon: BookOpen, image: '/images/books.jpeg', color: 'bg-sky-500' },
-  { id: 'tools', name: 'Tools & Hardware', icon: Wrench, image: '/images/household.jpeg', color: 'bg-gray-500' },
-  { id: 'beauty', name: 'Beauty & Care', icon: Sparkles, image: '/images/cosmotics.jpeg', color: 'bg-fuchsia-500' },
-  { id: 'health', name: 'Health & Medical', icon: HeartPulse, image: '/images/cosmotics.jpeg', color: 'bg-red-500' },
-  { id: 'other', name: 'Other', icon: Package, image: '/images/accessories.jpeg', color: 'bg-neutral-500' },
+  { id: 'car', name: 'Vehicles', icon: Car, image: '/images/car.webp', color: 'bg-blue-500' },
+  { id: 'rental', name: 'Rentals', icon: Calendar, image: '/images/car.webp', color: 'bg-purple-500' },
+  { id: 'housing', name: 'Housing', icon: Building2, image: '/images/house.webp', color: 'bg-orange-500' },
+  { id: 'clothes', name: 'Clothing', icon: Shirt, image: '/images/clothe.webp', color: 'bg-pink-500' },
+  { id: 'cosmetics', name: 'Cosmetics', icon: Sparkles, image: '/images/cosmotics.webp', color: 'bg-rose-500' },
+  { id: 'electronics', name: 'Electronics', icon: Smartphone, image: '/images/electronics.webp', color: 'bg-indigo-500' },
+  { id: 'household', name: 'Household & Equip', icon: CookingPot, image: '/images/household.webp', color: 'bg-yellow-500' },
+  { id: 'shoes', name: 'Shoes', icon: Footprints, image: '/images/shoes.webp', color: 'bg-green-500' },
+  { id: 'perfumes', name: 'Perfumes', icon: Sparkles, image: '/images/perfume.webp', color: 'bg-purple-600' },
+  { id: 'furniture', name: 'Furniture', icon: Armchair, image: '/images/furniture.webp', color: 'bg-amber-500' },
+  { id: 'jewelry', name: 'Jewelry', icon: Gem, image: '/images/jewlery.webp', color: 'bg-yellow-400' },
+  { id: 'accessories', name: 'Accessories', icon: Watch, image: '/images/accessories.webp', color: 'bg-teal-500' },
+  { id: 'bags', name: 'Bags & Luggage', icon: Luggage, image: '/images/bags.webp', color: 'bg-cyan-500' },
+  { id: 'sports', name: 'Sports & Outdoors', icon: Dumbbell, image: '/images/sports.webp', color: 'bg-lime-500' },
+  { id: 'toys', name: 'Toys & Games', icon: Gamepad2, image: '/images/toys.webp', color: 'bg-orange-600' },
+  { id: 'books', name: 'Books & Stationery', icon: BookOpen, image: '/images/books.webp', color: 'bg-sky-500' },
+  { id: 'tools', name: 'Tools & Hardware', icon: Wrench, image: '/images/household.webp', color: 'bg-gray-500' },
+  { id: 'beauty', name: 'Beauty & Care', icon: Sparkles, image: '/images/cosmotics.webp', color: 'bg-fuchsia-500' },
+  { id: 'health', name: 'Health & Medical', icon: HeartPulse, image: '/images/cosmotics.webp', color: 'bg-red-500' },
+  { id: 'other', name: 'Other', icon: Package, image: '/images/accessories.webp', color: 'bg-neutral-500' },
 ];
 
 const subcategories = {
@@ -307,11 +307,13 @@ interface Listing {
   title: string;
   description: string;
   price: number;
+  discountedPrice?: number | null;
   category: string;
   subcategory: string;
   isElectric: boolean;
   isFeatured: boolean;
   availability?: 'active' | 'sold' | 'rented';
+  isLiked?: boolean;
   location: {
     city: string;
     region: string;
@@ -320,6 +322,8 @@ interface Listing {
   images: string[];
   owner: {
     name: string;
+    brandName?: string;
+    profileImage?: string;
     isPremium: boolean;
   };
   createdAt: string;
@@ -364,6 +368,7 @@ export default function HomePage() {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const listingsSectionRef = useRef<HTMLDivElement>(null);
 
   const fetchListings = useCallback(async () => {
     setLoading(true);
@@ -399,13 +404,13 @@ export default function HomePage() {
   }, [searchQuery, selectedCategory, selectedSubcategory, selectedRegion, sortBy, currentPage]);
 
   useEffect(() => {
-    fetchListings();
-  }, [fetchListings]);
+    const timeout = window.setTimeout(() => fetchListings(), searchQuery ? 250 : 0);
+    return () => window.clearTimeout(timeout);
+  }, [fetchListings, searchQuery]);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     setCurrentPage(1);
-    fetchListings();
   };
 
   const handleCategorySelect = (categoryId: string) => {
@@ -421,7 +426,7 @@ export default function HomePage() {
 
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    listingsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const featuredListings = listings.filter((l) => l.isFeatured).slice(0, 8);
@@ -493,7 +498,7 @@ export default function HomePage() {
 
         <div className="relative z-10 w-full max-w-7xl mx-auto px-6 py-20 lg:py-28">
           <motion.div 
-            variants={scrollFadeUp as any}
+            variants={scrollFadeUp as Variants}
             initial="hidden"
             whileInView="visible"
             viewport={{ once: true, margin: "-20px" }}
@@ -505,7 +510,7 @@ export default function HomePage() {
           </motion.div>
 
           <motion.div 
-            variants={scrollFadeUp as any}
+            variants={scrollFadeUp as Variants}
             initial="hidden"
             whileInView="visible"
             viewport={{ once: true, margin: "-40px" }}
@@ -523,7 +528,7 @@ export default function HomePage() {
           </motion.div>
 
           <motion.form
-            variants={scrollFadeUp as any}
+            variants={scrollFadeUp as Variants}
             initial="hidden"
             whileInView="visible"
             viewport={{ once: true, margin: "-60px" }}
@@ -548,7 +553,7 @@ export default function HomePage() {
           </motion.form>
 
           <motion.div 
-            variants={scrollFadeUp as any}
+            variants={scrollFadeUp as Variants}
             initial="hidden"
             whileInView="visible"
             viewport={{ once: true, margin: "-80px" }}
@@ -610,7 +615,7 @@ export default function HomePage() {
                           ? "border-[#C9A227] ring-2 ring-[#C9A227]/60 shadow-lg shadow-[#C9A227]/25 scale-105"
                           : "border-neutral-800/80 hover:border-[#C9A227]/50 group-hover:-translate-y-0.5"
                       }`}>
-                        <Image src={category.image} alt={`${category.name} category`} fill sizes="48px" className="object-cover" />
+                      <Image src={category.image} alt={`${category.name} category`} fill sizes="48px" unoptimized className="object-cover" />
                       </span>
                       <span className={`text-[10px] leading-tight w-full truncate transition-colors ${
                         isSelected
@@ -684,7 +689,7 @@ export default function HomePage() {
             onMouseLeave={() => setPaused(false)}
             onTouchStart={() => setPaused(true)}
             onTouchEnd={() => setPaused(false)}
-            className="flex gap-6 overflow-x-auto snap-x snap-mandatory pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             {featuredListings.map((listing) => (
               <motion.div
@@ -703,6 +708,7 @@ export default function HomePage() {
                     id={listing._id}
                     title={listing.title}
                     price={listing.price}
+                    discountedPrice={listing.discountedPrice}
                     category={listing.category}
                     subcategory={listing.subcategory}
                     isElectric={listing.isElectric}
@@ -711,6 +717,9 @@ export default function HomePage() {
                     location={listing.location}
                     images={listing.images}
                     createdAt={listing.createdAt}
+                    ownerName={listing.owner.brandName || listing.owner.name}
+                    ownerImage={listing.owner.profileImage}
+                    initialLiked={Boolean(listing.isLiked)}
                     viewMode="grid"
                   />
                 </Link>
@@ -721,7 +730,10 @@ export default function HomePage() {
       )}
 
       {/* Modern Dynamic Listing Matrix Section */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 bg-gradient-to-t from-[#040401] to-transparent" >
+      <div
+        ref={listingsSectionRef}
+        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 scroll-mt-20 bg-gradient-to-t from-[#040401] to-transparent"
+      >
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -841,16 +853,16 @@ export default function HomePage() {
               <SlidersHorizontal className="w-5 h-5" />
             </div>
             <h3 className="text-base font-bold text-neutral-200 mb-1">No Premium Matches Found</h3>
-            <p className="text-xs text-neutral-500 max-w-xs mx-auto">We couldn't discover exact choices fitting your filters. Try adjusting keywords or region configurations.</p>
+            <p className="text-xs text-neutral-500 max-w-xs mx-auto">We couldn&apos;t discover exact choices fitting your filters. Try adjusting keywords or region configurations.</p>
           </motion.div>
         ) : (
           <AnimatePresence mode="popLayout">
             <motion.div
-              variants={containerVariants as any}
+              variants={containerVariants as Variants}
               initial="hidden"
               whileInView="show"
               viewport={{ once: true, margin: "-40px" }}
-              className={`grid gap-6 ${
+              className={`grid gap-3 ${
                 viewMode === 'grid'
                   ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
                   : 'grid-cols-1'
@@ -859,7 +871,7 @@ export default function HomePage() {
               {listings.map((listing) => (
                 <motion.div
                   key={listing._id}
-                  variants={cardVariants as any}
+                  variants={cardVariants as Variants}
                   exit="exit"
                   layout
                   className="group bg-[#0c0a03]/60 backdrop-blur-md rounded-2xl overflow-hidden hover:shadow-xl hover:shadow-[#C9A227]/10 hover:-translate-y-1 transition-all duration-300 border border-neutral-800/70 hover:border-[#C9A227]/30"
@@ -872,6 +884,7 @@ export default function HomePage() {
                       id={listing._id}
                       title={listing.title}
                       price={listing.price}
+                      discountedPrice={listing.discountedPrice}
                       category={listing.category}
                       subcategory={listing.subcategory}
                       isElectric={listing.isElectric}
@@ -880,6 +893,9 @@ export default function HomePage() {
                       location={listing.location}
                       images={listing.images}
                       createdAt={listing.createdAt}
+                    ownerName={listing.owner.brandName || listing.owner.name}
+                    ownerImage={listing.owner.profileImage}
+                      initialLiked={Boolean(listing.isLiked)}
                       viewMode={viewMode}
                     />
                   </Link>

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Inter, Playfair_Display } from "next/font/google";
+import Link from "next/link";
+import { Bricolage_Grotesque, Figtree } from "next/font/google";
 import "./globals.css";
 import Provider from "./provider";
 
@@ -7,21 +8,67 @@ import Navbar from "./components/Navbar";
 import BottomNavbar from "./components/BottomNavbar";
 import AiChatWidget from "./components/AiChatWidget";
 
-const inter = Inter({
-  variable: "--font-inter",
+const figtree = Figtree({
+  variable: "--font-figtree",
   subsets: ["latin"],
   display: "swap",
 });
 
-const playfairDisplay = Playfair_Display({
-  variable: "--font-playfair-display",
+const bricolageGrotesque = Bricolage_Grotesque({
+  variable: "--font-bricolage-grotesque",
   subsets: ["latin"],
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "Rigel Market",
-  description: "A premium marketplace for buying and selling across Ethiopia",
+  metadataBase: new URL("https://rigelcars.com"),
+  title: {
+    default: "Rigel Market | Buy and Sell Across Ethiopia",
+    template: "%s | Rigel Market",
+  },
+  description: "Discover and list vehicles, rentals, homes, electronics, clothing and more on Rigel Market, an Ethiopian marketplace connecting local buyers and sellers.",
+  applicationName: "Rigel Market",
+  category: "marketplace",
+  openGraph: {
+    type: "website",
+    locale: "en_ET",
+    siteName: "Rigel Market",
+    title: "Rigel Market | Buy and Sell Across Ethiopia",
+    description: "Discover and list vehicles, rentals, homes, electronics, clothing and more across Ethiopia.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Rigel Market | Buy and Sell Across Ethiopia",
+    description: "Discover and list vehicles, rentals, homes, electronics, clothing and more across Ethiopia.",
+  },
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 } },
+};
+
+const marketplaceSchema = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://rigelcars.com/#organization",
+      name: "Rigel Market",
+      url: "https://rigelcars.com",
+      email: "support@secondp.et",
+      areaServed: { "@type": "Country", name: "Ethiopia" },
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://rigelcars.com/#website",
+      name: "Rigel Market",
+      url: "https://rigelcars.com",
+      inLanguage: ["en", "am"],
+      publisher: { "@id": "https://rigelcars.com/#organization" },
+      potentialAction: {
+        "@type": "SearchAction",
+        target: "https://rigelcars.com/search?q={search_term_string}",
+        "query-input": "required name=search_term_string",
+      },
+    },
+  ],
 };
 
 export default function RootLayout({
@@ -34,16 +81,17 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${playfairDisplay.variable} h-full antialiased scroll-smooth`}
+      className={`${figtree.variable} ${bricolageGrotesque.variable} h-full antialiased scroll-smooth`}
       suppressHydrationWarning
     >
-      <body className="min-h-full flex flex-col bg-[var(--app-bg)] text-[var(--app-text)] pb-16 md:pb-0 selection:bg-amber-500/30 selection:text-amber-900 dark:selection:text-amber-200">
+      <body className="min-h-full flex flex-col bg-transparent text-[var(--ink)] pb-16 md:pb-0 selection:bg-[var(--main)]/30 selection:text-[var(--on)]">
         <Provider>
+          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(marketplaceSchema) }} />
           {/* Header Navigation */}
           <Navbar />
           
           {/* Main Content Area */}
-        <main className="flex-1 w-full bg-[var(--app-bg)] text-[var(--app-text)]">
+        <main className="flex-1 w-full bg-transparent text-[var(--ink)]">
   {children}
 </main>
 
@@ -51,15 +99,16 @@ export default function RootLayout({
           {modal}
 
           {/* Desktop Footer (Hidden on Mobile viewports) */}
-          <footer className="hidden md:block w-full border-t border-neutral-100 bg-white/80 backdrop-blur-md dark:bg-[#0c0a03]/80 dark:border-neutral-900 py-8">
-            <div className="max-w-7xl mx-auto px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-              <p className="text-neutral-400 dark:text-neutral-500 text-xs font-medium tracking-wide">
+          <footer className="hidden md:block w-full border-t border-[var(--line)] bg-[var(--card)]/85 backdrop-blur-md py-8">
+            <div className="max-w-7xl mx-auto px-6 lg:px-8 md:pr-24 flex flex-col sm:flex-row items-center justify-between gap-4">
+              <p className="text-[var(--soft)] text-xs font-medium tracking-wide">
                 © {new Date().getFullYear()} RIGEL MARKET. All rights reserved.
               </p>
-              <div className="flex items-center gap-6 text-xs font-semibold text-neutral-400 dark:text-neutral-500 uppercase tracking-wider">
-                <a href="#" className="hover:text-amber-500 transition-colors">Privacy</a>
-                <a href="#" className="hover:text-amber-500 transition-colors">Terms</a>
-                <a href="#" className="hover:text-amber-500 transition-colors">Support</a>
+              <div className="flex items-center gap-6 text-xs font-semibold text-[var(--soft)] uppercase tracking-wider">
+                <Link href="/privacy" className="hover:text-[var(--main)] transition-colors">Privacy</Link>
+                <Link href="/delete-account" className="hover:text-[var(--main)] transition-colors">Delete account</Link>
+                <a href="#" className="hover:text-[var(--main)] transition-colors">Terms</a>
+                <a href="mailto:support@secondp.et" className="hover:text-[var(--main)] transition-colors">Support</a>
               </div>
             </div>
           </footer>

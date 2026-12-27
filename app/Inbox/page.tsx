@@ -2,17 +2,22 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 import Pusher from "pusher-js";
 import LogoLoader from "../components/LogoLoader";
 
+type Member = {
+  _id: string;
+  name?: string;
+  brandName?: string;
+};
+
 type Conversation = {
   _id: string;
-  members: string[];
+  members: (string | Member)[];
   listingId?: string;
-
   lastMessage?: string;
   lastMessageAt?: string;
-
   unreadCounts?: {
     [key: string]: number;
   };
@@ -20,57 +25,48 @@ type Conversation = {
 
 export default function InboxPage() {
   const router = useRouter();
+  const { data: session, status } = useSession();
+  const userId = (session?.user as { id?: string } | undefined)?.id || "";
 
-  const [conversations, setConversations] = useState<
-    Conversation[]
-  >([]);
-
+  const [conversations, setConversations] = useState<Conversation[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // later replace with session user
-  const userId = "USER_ID_HERE";
-
-  // fetch conversations
   const fetchConversations = async () => {
     try {
-      const res = await fetch(
-        `/api/conversations?userId=${userId}`
-      );
-
+      const res = await fetch("/api/conversation");
       const data = await res.json();
-
-      setConversations(data);
+      setConversations(Array.isArray(data) ? data : []);
     } catch (error) {
-      console.log(error);
+      console.error(error);
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
+    if (status === "loading") return;
+    if (!session?.user?.email) {
+      setLoading(false);
+      return;
+    }
+
     fetchConversations();
 
-    // pusher setup
-    const pusher = new Pusher(
-      process.env.NEXT_PUBLIC_PUSHER_KEY!,
-      {
-        cluster:
-          process.env.NEXT_PUBLIC_PUSHER_CLUSTER!,
-      }
-    );
+    const pusher = new Pusher(process.env.NEXT_PUBLIC_PUSHER_KEY!, {
+      cluster: process.env.NEXT_PUBLIC_PUSHER_CLUSTER!,
+    });
 
-    // inbox channel
     const channel = pusher.subscribe("inbox");
-
-    // whenever new message arrives
     channel.bind("update", () => {
       fetchConversations();
     });
 
     return () => {
+      channel.unbind_all();
       pusher.unsubscribe("inbox");
+      pusher.disconnect();
     };
-  }, []);
+  }, [session?.user?.email, status]);
 
   if (loading) {
     return <LogoLoader label="Loading..." />;
@@ -78,64 +74,44 @@ export default function InboxPage() {
 
   return (
     <div className="max-w-2xl mx-auto px-4 pb-4 pt-[var(--page-top)]">
-      <h1 className="text-2xl font-bold mb-5">
-        Inbox
-      </h1>
+      <h1 className="text-2xl font-bold mb-5 text-[var(--ink)]">Inbox</h1>
 
       {conversations.length === 0 && (
-        <p>No conversations yet</p>
+        <p className="text-[var(--soft)]">No conversations yet</p>
       )}
 
       <div className="space-y-3">
         {conversations.map((conversation) => {
-          const unread =
-            conversation.unreadCounts?.[userId] || 0;
-
-          // get other user
-          const otherUser =
-            conversation.members.find(
-              (m) => m !== userId
-            );
+          const unread = userId ? conversation.unreadCounts?.[userId] || 0 : 0;
+          const otherMember = conversation.members.find((m) =>
+            typeof m === "string" ? m !== userId : m._id !== userId
+          );
+          const otherName =
+            typeof otherMember === "string"
+              ? otherMember
+              : otherMember?.brandName || otherMember?.name || "Marketplace User";
 
           return (
-            <div
+            <button
               key={conversation._id}
-              onClick={() =>
-                router.push(
-                  `/chat/${conversation._id}`
-                )
-              }
-              className="border rounded-xl p-4 cursor-pointer hover:bg-gray-50 transition"
+              type="button"
+              onClick={() => router.push(`/chat/${conversation._id}`)}
+              className="w-full text-left glass p-4 flex items-center justify-between gap-3 hover:border-[var(--main)]/40 transition-all"
             >
-              <div className="flex justify-between items-center">
-                <div>
-                  <p className="font-semibold">
-                    User: {otherUser}
-                  </p>
-
-                  <p className="text-gray-600 text-sm mt-1 truncate">
-                    {conversation.lastMessage ||
-                      "No messages yet"}
-                  </p>
-                </div>
-
-                <div className="flex flex-col items-end gap-2">
-                  {conversation.lastMessageAt && (
-                    <p className="text-xs text-gray-400">
-                      {new Date(
-                        conversation.lastMessageAt
-                      ).toLocaleTimeString()}
-                    </p>
-                  )}
-
-                  {unread > 0 && (
-                    <div className="bg-red-500 text-white text-xs min-w-6 h-6 rounded-full flex items-center justify-center px-2">
-                      {unread}
-                    </div>
-                  )}
-                </div>
+              <div className="min-w-0">
+                <p className="font-semibold text-[var(--ink)] truncate">
+                  {otherName}
+                </p>
+                <p className="text-sm text-[var(--soft)] truncate">
+                  {conversation.lastMessage || "No messages yet"}
+                </p>
               </div>
-            </div>
+              {unread > 0 && (
+                <span className="px-2.5 py-0.5 rounded-full bg-[var(--main)] text-[var(--on)] text-xs font-bold">
+                  {unread}
+                </span>
+              )}
+            </button>
           );
         })}
       </div>

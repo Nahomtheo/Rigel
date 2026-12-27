@@ -1,6 +1,5 @@
 'use client';
 
-import ListingSlider from './Listingslider';
 import AdBanner from './AdBanner';
 import Pagination from './Pagination';
 import { slugify } from '@/lib/slugify';
@@ -44,26 +43,26 @@ import { motion, Variants } from 'framer-motion';
 const MapView = dynamic(() => import('./MapView'), { ssr: false });
 
 const categories = [
-  { id: 'car', name: 'Vehicles', icon: Car, image: '/images/car.jpeg', color: 'bg-blue-500' },
-  { id: 'rental', name: 'Rentals', icon: Calendar, image: '/images/car.jpeg', color: 'bg-purple-500' },
-  { id: 'housing', name: 'Housing', icon: Building2, image: '/images/house.jpeg', color: 'bg-orange-500' },
-  { id: 'clothes', name: 'Clothing', icon: Shirt, image: '/images/clothe.jpeg', color: 'bg-pink-500' },
-  { id: 'cosmetics', name: 'Cosmetics', icon: Sparkles, image: '/images/cosmotics.jpeg', color: 'bg-rose-500' },
-  { id: 'electronics', name: 'Electronics', icon: Smartphone, image: '/images/electronics.jpeg', color: 'bg-indigo-500' },
-  { id: 'household', name: 'Household & Equip', icon: CookingPot, image: '/images/household.jpeg', color: 'bg-yellow-500' },
-  { id: 'shoes', name: 'Shoes', icon: Footprints, image: '/images/shoes.jpeg', color: 'bg-green-500' },
-  { id: 'perfumes', name: 'Perfumes', icon: Sparkles, image: '/images/perfume.jpeg', color: 'bg-purple-600' },
-  { id: 'furniture', name: 'Furniture', icon: Armchair, image: '/images/furniture.jpeg', color: 'bg-amber-500' },
-  { id: 'jewelry', name: 'Jewelry', icon: Gem, image: '/images/jewlery.jpeg', color: 'bg-yellow-400' },
-  { id: 'accessories', name: 'Accessories', icon: Watch, image: '/images/accessories.jpeg', color: 'bg-teal-500' },
-  { id: 'bags', name: 'Bags & Luggage', icon: Luggage, image: '/images/bags.jpeg', color: 'bg-cyan-500' },
-  { id: 'sports', name: 'Sports & Outdoors', icon: Dumbbell, image: '/images/sports.jpeg', color: 'bg-lime-500' },
-  { id: 'toys', name: 'Toys & Games', icon: Gamepad2, image: '/images/toys.jpeg', color: 'bg-orange-600' },
-  { id: 'books', name: 'Books & Stationery', icon: BookOpen, image: '/images/books.jpeg', color: 'bg-sky-500' },
-  { id: 'tools', name: 'Tools & Hardware', icon: Wrench, image: '/images/household.jpeg', color: 'bg-gray-500' },
-  { id: 'beauty', name: 'Beauty & Care', icon: Sparkles, image: '/images/cosmotics.jpeg', color: 'bg-fuchsia-500' },
-  { id: 'health', name: 'Health & Medical', icon: HeartPulse, image: '/images/cosmotics.jpeg', color: 'bg-red-500' },
-  { id: 'other', name: 'Other', icon: Package, image: '/images/accessories.jpeg', color: 'bg-neutral-500' },
+  { id: 'car', name: 'Vehicles', icon: Car, image: '/images/car.webp' },
+  { id: 'rental', name: 'Rentals', icon: Calendar, image: '/images/car.webp' },
+  { id: 'housing', name: 'Housing', icon: Building2, image: '/images/house.webp' },
+  { id: 'clothes', name: 'Clothing', icon: Shirt, image: '/images/clothe.webp' },
+  { id: 'cosmetics', name: 'Cosmetics', icon: Sparkles, image: '/images/cosmotics.webp' },
+  { id: 'electronics', name: 'Electronics', icon: Smartphone, image: '/images/electronics.webp' },
+  { id: 'household', name: 'Household & Equip', icon: CookingPot, image: '/images/household.webp' },
+  { id: 'shoes', name: 'Shoes', icon: Footprints, image: '/images/shoes.webp' },
+  { id: 'perfumes', name: 'Perfumes', icon: Sparkles, image: '/images/perfume.webp' },
+  { id: 'furniture', name: 'Furniture', icon: Armchair, image: '/images/furniture.webp' },
+  { id: 'jewelry', name: 'Jewelry', icon: Gem, image: '/images/jewlery.webp' },
+  { id: 'accessories', name: 'Accessories', icon: Watch, image: '/images/accessories.webp' },
+  { id: 'bags', name: 'Bags & Luggage', icon: Luggage, image: '/images/bags.webp' },
+  { id: 'sports', name: 'Sports & Outdoors', icon: Dumbbell, image: '/images/sports.webp' },
+  { id: 'toys', name: 'Toys & Games', icon: Gamepad2, image: '/images/toys.webp' },
+  { id: 'books', name: 'Books & Stationery', icon: BookOpen, image: '/images/books.webp' },
+  { id: 'tools', name: 'Tools & Hardware', icon: Wrench, image: '/images/household.webp' },
+  { id: 'beauty', name: 'Beauty & Care', icon: Sparkles, image: '/images/cosmotics.webp' },
+  { id: 'health', name: 'Health & Medical', icon: HeartPulse, image: '/images/cosmotics.webp' },
+  { id: 'other', name: 'Other', icon: Package, image: '/images/accessories.webp' },
 ];
 
 const subcategories = {
@@ -316,11 +315,13 @@ interface Listing {
   title: string;
   description: string;
   price: number;
+  discountedPrice?: number | null;
   category: string;
   subcategory: string;
   isElectric: boolean;
   isFeatured: boolean;
   availability?: 'active' | 'sold' | 'rented';
+  isLiked?: boolean;
   location: {
     city: string;
     region: string;
@@ -329,6 +330,8 @@ interface Listing {
   images: string[];
   owner: {
     name: string;
+    brandName?: string;
+    profileImage?: string;
     isPremium: boolean;
   };
   createdAt: string;
@@ -380,13 +383,18 @@ export default function Searching() {
   }, [searchQuery, selectedCategory, selectedSubcategory, selectedRegion, sortBy, currentPage]);
 
   useEffect(() => {
-    fetchListings();
-  }, [fetchListings]);
+    const timeout = window.setTimeout(() => fetchListings(), searchQuery ? 250 : 0);
+    return () => window.clearTimeout(timeout);
+  }, [fetchListings, searchQuery]);
+
+  useEffect(() => {
+    const query = new URLSearchParams(window.location.search).get('q');
+    if (query) setSearchQuery(query);
+  }, []);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     setCurrentPage(1);
-    fetchListings();
   };
 
   const handleCategorySelect = (categoryId: string) => {
@@ -428,13 +436,13 @@ export default function Searching() {
 
   return (
     <motion.div
-      className="min-h-screen bg-[#040401]"
+      className="min-h-screen bg-[var(--bg)]"
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, ease: 'easeOut' }}
     >
       {/* Hero */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#161204] via-[#0c0a03] to-[#040401]">
+      <section className="relative overflow-hidden bg-gradient-to-br from-[var(--bg)] via-[var(--card)] to-[var(--bg)]">
         <div className="absolute top-[-15%] left-[10%] w-[40%] h-[60%] rounded-full bg-[#C9A227]/10 blur-[140px] pointer-events-none" />
         <div className="absolute bottom-[-30%] right-[0%] w-[45%] h-[55%] rounded-full bg-[#a38031]/10 blur-[130px] pointer-events-none" />
 
@@ -452,14 +460,14 @@ export default function Searching() {
 
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-[var(--page-top)] pb-12">
           <div className="flex flex-col items-center text-center">
-            <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[#C9A227]/30 bg-[#1a1506]/60 backdrop-blur-md text-[#e0bd4c] text-[10px] sm:text-xs tracking-[0.25em] uppercase font-medium">
+            <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[var(--main)]/30 bg-[var(--card)]/60 backdrop-blur-md text-[var(--hi)] text-[10px] sm:text-xs tracking-[0.25em] uppercase font-medium">
               Discover · ፈልግ
             </span>
 
-            <h1 className="mt-5 font-serif text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-[#F5E6B8] via-[#C9A227] to-[#8B6B23]">
+            <h1 className="mt-5 font-serif text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-[var(--ink)] via-[var(--main)] to-[var(--hi)]">
               Search the Market
             </h1>
-            <p className="mt-4 max-w-xl text-sm sm:text-base text-neutral-400 leading-relaxed">
+            <p className="mt-4 max-w-xl text-sm sm:text-base text-[var(--soft)] leading-relaxed">
               Find premium cars, rentals, housing and clothes from across Ethiopia — featured listings always come first.
             </p>
           </div>
@@ -476,7 +484,7 @@ export default function Searching() {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search for cars, housing, clothes..."
+                  placeholder="Search for cars, housing, clothes, or posters..."
                   className="w-full pl-12 pr-4 py-3.5 rounded-xl text-neutral-100 placeholder:text-neutral-500 bg-transparent text-base focus:outline-none"
                 />
               </div>
@@ -498,7 +506,7 @@ export default function Searching() {
       {/* Body */}
       <div className="max-w-7xl mx-auto px-1.5 sm:px-4 lg:px-6 py-6">
         {/* Category Cards — sticky horizontal scroller */}
-        <div className="sticky top-[var(--page-top)] z-40 mb-4 rounded-2xl border border-black/10 dark:border-white/15 bg-white/50 dark:bg-white/[0.06] backdrop-blur-2xl backdrop-saturate-150 shadow-[0_8px_32px_rgba(0,0,0,0.12),inset_0_1px_0_rgba(255,255,255,0.5)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.14)] px-1.5 py-1.5">
+        <div className="sticky top-[var(--page-top)] z-40 mb-4 rounded-full border border-black/10 dark:border-white/15 bg-white/50 dark:bg-white/[0.06] backdrop-blur-2xl backdrop-saturate-150 shadow-[0_8px_32px_rgba(0,0,0,0.12),inset_0_1px_0_rgba(255,255,255,0.5)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.14)] px-1.5 py-1.5">
           <div className="overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <div className="flex flex-nowrap gap-2 w-max mx-auto py-1 px-1">
               <button
@@ -528,12 +536,12 @@ export default function Searching() {
                     onClick={() => handleCategorySelect(category.id)}
                     className="group shrink-0 w-14 sm:w-16 flex flex-col items-center gap-1 text-center"
                   >
-                    <span className={`relative block w-11 h-11 sm:w-12 sm:h-12 overflow-hidden rounded-xl border transition-all duration-300 ${category.color} ${
+                    <span className={`relative block w-11 h-11 sm:w-12 sm:h-12 overflow-hidden rounded-xl border bg-[var(--card)] transition-all duration-300 ${
                       isSelected
                         ? 'border-[#C9A227] ring-2 ring-[#C9A227]/60 shadow-lg shadow-[#C9A227]/25 scale-105'
                         : 'border-neutral-800/80 hover:border-[#C9A227]/50 group-hover:-translate-y-0.5'
                     }`}>
-                      <Image src={category.image} alt={`${category.name} category`} fill sizes="48px" className="object-cover" />
+                    <Image src={category.image} alt={`${category.name} category`} fill sizes="48px" unoptimized className="object-cover" />
                     </span>
                     <span className={`text-[10px] leading-tight w-full truncate transition-colors ${
                       isSelected
@@ -713,11 +721,11 @@ export default function Searching() {
             animate={{ opacity: 1 }}
             className="mt-12 text-center py-20 bg-[#0c0a03]/40 border border-neutral-800/60 rounded-3xl"
           >
-            <PackageSearch className="w-16 h-16 mx-auto text-neutral-700" />
-            <h3 className="mt-5 font-serif text-2xl font-bold text-neutral-300">
+            <PackageSearch className="w-16 h-16 mx-auto text-[var(--main)]/70" />
+            <h3 className="mt-5 font-serif text-2xl font-bold text-[var(--ink)]">
               No listings found
             </h3>
-            <p className="mt-2 text-sm text-neutral-500 max-w-sm mx-auto">
+            <p className="mt-2 text-sm text-[var(--soft)] max-w-sm mx-auto">
               Try a different search term, category or region.
             </p>
             <button
@@ -733,7 +741,7 @@ export default function Searching() {
             layout
             initial="hidden"
             animate="visible"
-            className={`mt-8 grid gap-6 ${
+            className={`mt-8 grid gap-3 ${
               viewMode === 'grid'
                 ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
                 : 'grid-cols-1'
@@ -755,6 +763,7 @@ export default function Searching() {
                     id={listing._id}
                     title={listing.title}
                     price={listing.price}
+                    discountedPrice={listing.discountedPrice}
                     category={listing.category}
                     subcategory={listing.subcategory}
                     isElectric={listing.isElectric}
@@ -763,6 +772,9 @@ export default function Searching() {
                     location={listing.location}
                     images={listing.images}
                     createdAt={listing.createdAt}
+                    ownerName={listing.owner.brandName || listing.owner.name}
+                    ownerImage={listing.owner.profileImage}
+                    initialLiked={Boolean(listing.isLiked)}
                     viewMode={viewMode}
                   />
                 </Link>

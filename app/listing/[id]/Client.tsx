@@ -62,6 +62,7 @@ interface Listing {
   title: string;
   description: string;
   price: number;
+  discountedPrice?: number | null;
   category: string;
   subcategory: string;
   isElectric: boolean;
@@ -235,20 +236,20 @@ const submitRating = async () => {
 
   const getCategoryIcon = () => {
     if (listing?.isElectric) {
-      return <Zap className="w-5 h-5 text-green-500" />;
+      return <Zap className="w-5 h-5 text-[var(--main)]" />;
     }
     
     switch (listing?.category) {
       case 'car':
-        return listing?.subcategory === 'electric' ? <Battery className="w-5 h-5 text-green-500" /> : <Fuel className="w-5 h-5 text-blue-500" />;
+        return listing?.subcategory === 'electric' ? <Battery className="w-5 h-5 text-[var(--main)]" /> : <Fuel className="w-5 h-5 text-[var(--main)]" />;
       case 'rental':
-        return <Calendar className="w-5 h-5 text-purple-500" />;
+        return <Calendar className="w-5 h-5 text-[var(--main)]" />;
       case 'housing':
-        return <MapPin className="w-5 h-5 text-orange-500" />;
+        return <MapPin className="w-5 h-5 text-[var(--main)]" />;
       case 'clothes':
-        return <Heart className="w-5 h-5 text-pink-500" />;
+        return <Heart className="w-5 h-5 text-[var(--main)]" />;
       default:
-        return <Eye className="w-5 h-5 text-gray-500" />;
+        return <Eye className="w-5 h-5 text-[var(--main)]" />;
     }
   };
 
@@ -316,7 +317,7 @@ const submitRating = async () => {
               />
             )}
               {listing.isElectric && (
-                <div className="absolute top-4 right-4 bg-green-500 text-white px-3 py-1 rounded-full text-sm font-medium flex items-center space-x-1">
+                <div className="absolute top-4 right-4 bg-[var(--card)]/90 text-[var(--ink)] border border-[var(--line)] px-3 py-1 rounded-full text-sm font-medium flex items-center space-x-1">
                   <Zap className="w-4 h-4" />
                   <span>Electric</span>
                 </div>
@@ -324,7 +325,7 @@ const submitRating = async () => {
               {listing.availability && listing.availability !== 'active' && (
                 <div
                   className={`absolute inset-0 bg-black/50 flex items-center justify-center ${
-                    listing.availability === 'sold' ? 'text-red-300' : 'text-amber-300'
+                    'text-[var(--ink)]'
                   }`}
                 >
                   <span className="text-3xl font-black uppercase tracking-widest border-4 border-current px-6 py-2 rounded-xl transform -rotate-6">
@@ -371,8 +372,8 @@ const submitRating = async () => {
             <div>
               {listing.availability && listing.availability !== 'active' && (
                 <div
-                  className={`mb-3 inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold text-white ${
-                    listing.availability === 'sold' ? 'bg-red-600' : 'bg-amber-600'
+                  className={`mb-3 inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold ${
+                    'bg-[var(--card)]/90 border border-[var(--line)] text-[var(--ink)]'
                   }`}
                 >
                   {listing.availability === 'sold' ? 'Sold · ተርዟል' : 'Rented · ተከራይቷል'}
@@ -380,15 +381,22 @@ const submitRating = async () => {
               )}
               <div className="flex items-start justify-between mb-2">
                 <h1 className="text-2xl font-bold text-gray-900">{listing.title}</h1>
-                <div className="text-2xl font-bold text-blue-600 ml-4">
-                  {listing.price} ETB
+                <div className="ml-4 text-right">
+                  {listing.discountedPrice != null && listing.discountedPrice > 0 && listing.discountedPrice < listing.price && (
+                    <div className="text-sm font-medium text-[var(--soft)] line-through">{listing.price.toLocaleString()} ETB</div>
+                  )}
+                  <div className="text-2xl font-bold text-[var(--hi)]">
+                    {(listing.discountedPrice != null && listing.discountedPrice > 0 && listing.discountedPrice < listing.price
+                      ? listing.discountedPrice
+                      : listing.price).toLocaleString()} ETB
+                  </div>
                 </div>
               </div>
               
               <div className="flex items-center space-x-4 text-sm text-gray-600">
-                <span className="flex items-center">
+                <span role="img" aria-label={`${listing.category} category`} className="flex items-center">
                   {getCategoryIcon()}
-                  <span className="ml-1 capitalize">{listing.category}</span>
+                  <span className="sr-only">{listing.category} category</span>
                 </span>
                 {listing.subcategory && (
                   <span className="capitalize">{listing.subcategory.replace('_', ' ')}</span>

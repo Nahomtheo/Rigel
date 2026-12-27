@@ -162,7 +162,7 @@ export default async function UserListing({
       <div
         className="
           grid
-          gap-6
+          gap-3
           sm:grid-cols-2
           lg:grid-cols-3
         "
@@ -191,6 +191,7 @@ export default async function UserListing({
               id={item._id}
               title={item.title}
               price={item.price}
+              discountedPrice={item.discountedPrice}
               category={item.category}
               subcategory={item.subcategory}
               isElectric={item.isElectric}
@@ -199,6 +200,12 @@ export default async function UserListing({
               location={item.location}
               images={item.images}
               createdAt={item.createdAt}
+              ownerName={
+                typeof item.owner === "object"
+                  ? item.owner.brandName || item.owner.name
+                  : undefined
+              }
+              ownerImage={typeof item.owner === "object" ? item.owner.profileImage : undefined}
             />
 
             {/* Overlay Action Bar */}

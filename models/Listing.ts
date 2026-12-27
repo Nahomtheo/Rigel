@@ -69,6 +69,10 @@ const ListingSchema = new mongoose.Schema(
       type: Number,
       required: true,
     },
+    discountedPrice: {
+      type: Number,
+      min: 0,
+    },
     searchKeywords: {
       type: [String],
       default: [],
@@ -77,6 +81,16 @@ const ListingSchema = new mongoose.Schema(
       type: Number,
       default: 0,
     },
+    likesCount: {
+      type: Number,
+      default: 0,
+    },
+    likedBy: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+      },
+    ],
 
     images: [
       {
@@ -133,6 +147,10 @@ const ListingSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+// Support the public browse and category browse sorts without scanning every listing.
+ListingSchema.index({ status: 1, availability: 1, isFeatured: -1, createdAt: -1 });
+ListingSchema.index({ status: 1, category: 1, availability: 1, isFeatured: -1, createdAt: -1 });
 
 export default mongoose.models.Listing ||
   mongoose.model("Listing", ListingSchema);

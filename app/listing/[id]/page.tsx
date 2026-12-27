@@ -1,9 +1,10 @@
 import ListingDetailPage from "./Client";
 
 // 🔥 Fetch function (server-only) yes
-async function getListing(id: string) {
+async function getListing(id: string, countView = true) {
+  const suffix = countView ? "" : "?countView=0";
   const res = await fetch(
-    `${process.env.NEXTAUTH_URL}/api/listings/${id}`,
+    `${process.env.NEXTAUTH_URL}/api/listings/${id}${suffix}`,
     {
       cache: "no-store",
     }
@@ -28,7 +29,7 @@ export async function generateMetadata({
     };
   }
 
-  const listing = await getListing(ids);
+  const listing = await getListing(ids, false);
 
   if (!listing) {
     return {
@@ -43,7 +44,10 @@ export async function generateMetadata({
       listing.description?.slice(0, 160) ||
       "View this car listing on Rigel Cars",
 
+    alternates: { canonical: `/listing/${list.id}` },
+
     openGraph: {
+      url: `https://rigelcars.com/listing/${list.id}`,
       title: listing.title,
       description: listing.description,
       images: listing.images?.length ? [listing.images[0]] : [],
@@ -81,7 +85,41 @@ export default async function Page({
     );
   }
 
+  const listingSchema = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: listing.title,
+    description: listing.description,
+    category: [listing.category, listing.subcategory].filter(Boolean).join(" / "),
+    image: listing.images?.map((image: { url?: string }) => image.url).filter(Boolean),
+    offers: {
+      "@type": "Offer",
+      url: `https://rigelcars.com/listing/${list.id}`,
+      price: listing.discountedPrice && listing.discountedPrice < listing.price ? listing.discountedPrice : listing.price,
+      priceCurrency: "ETB",
+      ...(listing.discountedPrice && listing.discountedPrice < listing.price ? {
+        priceSpecification: {
+          "@type": "PriceSpecification",
+          price: listing.price,
+          priceCurrency: "ETB",
+        },
+      } : {}),
+      availability: listing.availability === "sold"
+        ? "https://schema.org/SoldOut"
+        : listing.availability === "rented"
+          ? "https://schema.org/OutOfStock"
+          : "https://schema.org/InStock",
+      itemCondition: "https://schema.org/UsedCondition",
+      availableAtOrFrom: listing.location?.city || listing.location?.region
+        ? { "@type": "Place", name: [listing.location?.city, listing.location?.region, "Ethiopia"].filter(Boolean).join(", ") }
+        : { "@type": "Country", name: "Ethiopia" },
+    },
+  };
+
   return (
-    <ListingDetailPage listings={listing} />
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(listingSchema) }} />
+      <ListingDetailPage listings={listing} />
+    </>
   );
 }

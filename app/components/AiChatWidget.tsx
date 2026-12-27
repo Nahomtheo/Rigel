@@ -53,7 +53,7 @@ export default function AiChatWidget() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          messages: [...messages, userMessage].map((m) => ({
+          messages: [...messages, userMessage].slice(-8).map((m) => ({
             role: m.role === "assistant" ? "assistant" : "user",
             content: m.content,
           })),

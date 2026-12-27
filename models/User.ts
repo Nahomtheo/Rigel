@@ -4,6 +4,7 @@ const UserSchema = new mongoose.Schema(
   {
    
     name: { type: String, required: true },
+    brandName: { type: String, trim: true, maxlength: 60 },
 
     email: { type: String, required: true, unique: true },
 
@@ -25,6 +26,10 @@ const UserSchema = new mongoose.Schema(
     },
     profileImage: {
       type: String,
+    },
+    profileViews: {
+      type: Number,
+      default: 0,
     },
 
     role: {

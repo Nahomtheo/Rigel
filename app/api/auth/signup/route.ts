@@ -1,60 +1,78 @@
-import { NextRequest, NextResponse } from 'next/server';
-import bcrypt from 'bcryptjs';
-import { connectDB } from '@/lib/db';
-import User from '@/models/User';
-import { resend } from '@/lib/resend';
+import crypto from "crypto";
+import { NextRequest, NextResponse } from "next/server";
+import bcrypt from "bcryptjs";
+import { connectDB } from "@/lib/db";
+import User from "@/models/User";
+import { resend } from "@/lib/resend";
 
 export async function POST(request: NextRequest) {
   try {
     await connectDB();
 
-    const { name, email, phone, password, showPhoneToNonPremium } = await request.json();
+    const body = await request.json();
+    const name = typeof body?.name === "string" ? body.name.trim() : "";
+    const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
+    const password = typeof body?.password === "string" ? body.password : "";
+    const phone = typeof body?.phone === "string" ? body.phone.trim().slice(0, 40) : "";
+    const brandName =
+      typeof body?.brandName === "string" ? body.brandName.trim().slice(0, 60) : "";
+    const showPhoneToNonPremium =
+      typeof body?.showPhoneToNonPremium === "boolean"
+        ? body.showPhoneToNonPremium
+        : true;
 
-    // Validation
     if (!name || !email || !password) {
       return NextResponse.json(
-        { success: false, error: 'Name, email, and password are required' },
+        { success: false, error: "Name, email, and password are required" },
         { status: 400 }
       );
     }
 
-    // Check if user already exists
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return NextResponse.json(
+        { success: false, error: "Please enter a valid email address" },
+        { status: 400 }
+      );
+    }
+
+    if (password.length < 8) {
+      return NextResponse.json(
+        { success: false, error: "Password must be at least 8 characters" },
+        { status: 400 }
+      );
+    }
+
     const existingUser = await User.findOne({ email });
     if (existingUser) {
       return NextResponse.json(
-        { success: false, error: 'User already exists with this email' },
+        { success: false, error: "User already exists with this email" },
         { status: 400 }
       );
     }
 
-    // Hash password
     const hashedPassword = await bcrypt.hash(password, 12);
-     
-        const otp = Math.floor(100000 + Math.random() * 900000).toString(); // Generate a 6-digit OTP
-    
-        // Send the OTP email using Resend
-        await resend.emails.send({
-          from: "onboarding@resend.dev",
-          to: [email],
-          subject: "Your OTP Code",
-          html: `<p>Your OTP code is: <strong>${otp}</strong></p>`
-        });
+    const otp = crypto.randomInt(100000, 1000000).toString();
 
-    // Create user
     const user = await User.create({
-      name,
+      name: name.slice(0, 80),
+      brandName,
       email,
-      phone: phone || '',
+      phone,
       password: hashedPassword,
-      showPhoneToNonPremium: showPhoneToNonPremium !== undefined ? showPhoneToNonPremium : true,
+      showPhoneToNonPremium,
       isPremium: false,
       otp: {
         code: otp,
-        expiresAt: new Date(Date.now() + 6 * 60 * 1000), // OTP expires in 6npm run  minutes
+        expiresAt: new Date(Date.now() + 10 * 60 * 1000),
       },
     });
 
-    await user.save();
+    await resend.emails.send({
+      from: "onboarding@resend.dev",
+      to: [email],
+      subject: "Your OTP Code",
+      html: `<p>Your OTP code is: <strong>${otp}</strong></p>`,
+    });
 
     return NextResponse.json({
       success: true,
@@ -68,9 +86,9 @@ export async function POST(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('Signup error:', error);
+    console.error("Signup error:", error);
     return NextResponse.json(
-      { success: false, error: 'Failed to create account' },
+      { success: false, error: "Failed to create account" },
       { status: 500 }
     );
   }

@@ -8,11 +8,20 @@ export async function POST(req: NextRequest) {
   await connectDB();
 
   try {
-    const { token, password } = await req.json();
+    const body = await req.json();
+    const token = typeof body?.token === "string" ? body.token : "";
+    const password = typeof body?.password === "string" ? body.password : "";
 
     if (!token || !password) {
       return NextResponse.json(
         { error: "Missing token or password." },
+        { status: 400 }
+      );
+    }
+
+    if (password.length < 8) {
+      return NextResponse.json(
+        { error: "Password must be at least 8 characters." },
         { status: 400 }
       );
     }
@@ -31,20 +40,20 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const hashedPassword = await bcrypt.hash(password, 10);
+    const hashedPassword = await bcrypt.hash(password, 12);
 
     user.password = hashedPassword;
-    user.otp = undefined; // Invalidate the OTP/reset token
+    user.otp = undefined;
     await user.save();
 
     return NextResponse.json(
       { message: "Password has been reset successfully." },
       { status: 200 }
     );
-  } catch (error: any) {
+  } catch (error) {
     console.error("Reset password error:", error);
     return NextResponse.json(
-      { error: error.message || "Internal server error" },
+      { error: "Internal server error" },
       { status: 500 }
     );
   }

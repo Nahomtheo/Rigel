@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { signOut, useSession } from 'next-auth/react';
+import Pusher from 'pusher-js';
 import { 
   User, 
   Phone, 
@@ -19,9 +20,16 @@ import {
   Edit3,
   Save,
   X,
-  Search
+  Search,
+  Plus,
+  BarChart3,
+  Eye,
+  Heart,
+  ShoppingBag,
+  TrendingUp
 } from 'lucide-react';
 import Image from 'next/image';
+import Link from 'next/link';
 
 type Conversation = {
   _id: string;
@@ -40,6 +48,38 @@ type Message = {
   createdAt: string;
 };
 
+type UserStats = {
+  profileViews: number;
+  totalListingViews: number;
+  totalLikes: number;
+  totalInquiries: number;
+  totalListings: number;
+  activeCount: number;
+  soldCount: number;
+  rentedCount: number;
+  topSoldCategories: { category: string; sold: number; rented: number; total: number }[];
+  soldItems: {
+    _id: string;
+    title: string;
+    category: string;
+    price: number;
+    availability: string;
+    views: number;
+    likesCount: number;
+  }[];
+  topLikedListings: {
+    _id: string;
+    title: string;
+    category: string;
+    price: number;
+    availability: string;
+    views: number;
+    likesCount: number;
+  }[];
+};
+
+const SHOW_PREMIUM = false;
+
 export default function DashboardPage() {
   const { data: session } = useSession();
   const [loading, setLoading] = useState(false);
@@ -50,6 +90,9 @@ export default function DashboardPage() {
   });
   const [activeTab, setActiveTab] = useState('profile');
   const [userPhone, setUserPhone] = useState('');
+  const [brandName, setBrandName] = useState('');
+  const [profileImage, setProfileImage] = useState('');
+  const [profileImageUploading, setProfileImageUploading] = useState(false);
   const [editingPhone, setEditingPhone] = useState(false);
   const [phoneInput, setPhoneInput] = useState('');
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -61,6 +104,8 @@ export default function DashboardPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [typeofDocument, setTypeofDocument] = useState('');
   const [verificationID, setVerificationID] = useState({ url: '', publicId: '' });
+  const [userStats, setUserStats] = useState<UserStats | null>(null);
+  const [statsLoading, setStatsLoading] = useState(false);
 
   const fetchPremiumStatus = async () => {
     try {
@@ -74,7 +119,7 @@ export default function DashboardPage() {
     }
   };
 
-  const uploadedImage = async (file: File) => {
+  const uploadedImage = async (file: File, folder: 'profiles' | 'verification') => {
     try {
       const resp = await fetch(
         "/api/cloudflare-r2/upload",
@@ -88,13 +133,16 @@ export default function DashboardPage() {
               {
                 name: file.name,
                 type: file.type,
+                size: file.size,
               },
             ],
+            folder,
           }),
         }
       );
 
       const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || 'Could not prepare image upload');
 
       const img = data.data[0];
 
@@ -114,11 +162,6 @@ export default function DashboardPage() {
           `Failed to upload ${file.name}`
         );
       }
-      setVerificationID({
-        url: `${process.env.NEXT_PUBLIC_R2_PUBLIC_URL}/${img.key}`,
-        publicId: img.key,
-      });
-
       return {
         url: `${process.env.NEXT_PUBLIC_R2_PUBLIC_URL}/${img.key}`,
         publicId: img.key,
@@ -159,6 +202,8 @@ export default function DashboardPage() {
       const data = await response.json();
       if (data.success) {
         setUserPhone(data.user.phone || '');
+        setBrandName(data.user.brandName || '');
+        setProfileImage(data.user.profileImage || '');
         setPremiumStatus(prev => ({
           ...prev,
           showPhoneToNonPremium: data.user.showPhoneToNonPremium,
@@ -169,52 +214,94 @@ export default function DashboardPage() {
     }
   };
 
-  const fetchConversations = async () => {
+  const fetchConversations = async (silent = false) => {
     if (!session?.user?.email) return;
-    setConversationsLoading(true);
+    if (!silent) setConversationsLoading(true);
     try {
-      const userId = (session?.user as { id?: string })?.id || session?.user?.email;
-      const res = await fetch(`/api/conversation?userId=${userId}`);
+      const res = await fetch('/api/conversation');
       const data = await res.json();
-      setConversations(data);
+      setConversations(Array.isArray(data) ? data : []);
     } catch (error) {
       console.error('Error fetching conversations:', error);
     } finally {
-      setConversationsLoading(false);
+      if (!silent) setConversationsLoading(false);
     }
   };
 
   const fetchMessages = async (conversationId: string) => {
     try {
-      const res = await fetch(`/api/message/${conversationId}`);
+      const [res] = await Promise.all([
+        fetch(`/api/message/${conversationId}`),
+        fetch('/api/conversation/read', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ conversationId }),
+        }),
+      ]);
       const data = await res.json();
-      setMessages(data);
+      setMessages(Array.isArray(data) ? data : []);
+
+      const uid = (session?.user as { id?: string } | undefined)?.id;
+      if (uid) {
+        setConversations(prev =>
+          prev.map(c =>
+            c._id === conversationId
+              ? { ...c, unreadCounts: { ...(c.unreadCounts || {}), [uid]: 0 } }
+              : c
+          )
+        );
+      }
     } catch (error) {
       console.error('Error fetching messages:', error);
     }
   };
 
   const sendMessage = async () => {
-    if (!newMessage.trim() || !selectedConversation || !(session?.user as any)?.id) return;
-    
+    const uid = (session?.user as { id?: string } | undefined)?.id;
+    if (!newMessage.trim() || !selectedConversation || !uid) return;
+
+    const text = newMessage.trim();
+    const tempId = `temp-${Date.now()}`;
+    const tempMsg: Message = {
+      _id: tempId,
+      conversationId: selectedConversation._id,
+      senderId: uid,
+      text,
+      createdAt: new Date().toISOString(),
+    };
+
+    setMessages(prev => [...prev, tempMsg]);
+    setNewMessage('');
+    setConversations(prev =>
+      prev.map(c =>
+        c._id === selectedConversation._id
+          ? { ...c, lastMessage: text, lastMessageAt: tempMsg.createdAt }
+          : c
+      )
+    );
+
     try {
       const response = await fetch('/api/message', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           conversationId: selectedConversation._id,
-          senderId: (session?.user as any)?.id,
-          text: newMessage.trim(),
+          text,
         }),
       });
-      
+
       if (response.ok) {
-        setNewMessage('');
-        fetchMessages(selectedConversation._id);
-        fetchConversations();
+        const saved: Message = await response.json();
+        setMessages(prev => {
+          const withoutDup = prev.filter(m => m._id !== saved._id);
+          return withoutDup.map(m => (m._id === tempId ? saved : m));
+        });
+      } else {
+        setMessages(prev => prev.filter(m => m._id !== tempId));
       }
     } catch (error) {
       console.error('Error sending message:', error);
+      setMessages(prev => prev.filter(m => m._id !== tempId));
     }
   };
 
@@ -222,22 +309,80 @@ export default function DashboardPage() {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
+  const fetchUserStats = async () => {
+    setStatsLoading(true);
+    try {
+      const response = await fetch('/api/user/stats');
+      const data = await response.json();
+      if (data.success) {
+        setUserStats(data.data);
+      }
+    } catch (error) {
+      console.error('Error fetching user stats:', error);
+    } finally {
+      setStatsLoading(false);
+    }
+  };
+
   useEffect(() => {
-    fetchPremiumStatus();
+    if (SHOW_PREMIUM) {
+      fetchPremiumStatus();
+    }
     fetchUserProfile();
+    fetchUserStats();
   }, []);
 
   useEffect(() => {
-    if (activeTab === 'messages') {
+    if (session?.user?.email) {
       fetchConversations();
     }
-  }, [activeTab]);
+  }, [session?.user?.email]);
+
+  const selectedConversationId = selectedConversation?._id;
 
   useEffect(() => {
-    if (selectedConversation) {
-      fetchMessages(selectedConversation._id);
+    if (selectedConversationId) {
+      fetchMessages(selectedConversationId);
     }
-  }, [selectedConversation]);
+  }, [selectedConversationId]);
+
+  useEffect(() => {
+    if (!session?.user?.email) return;
+
+    const pusher = new Pusher(process.env.NEXT_PUBLIC_PUSHER_KEY!, {
+      cluster: process.env.NEXT_PUBLIC_PUSHER_CLUSTER!,
+    });
+
+    const inboxChannel = pusher.subscribe('inbox');
+    inboxChannel.bind('update', () => {
+      fetchConversations(true);
+    });
+
+    return () => {
+      inboxChannel.unbind_all();
+      pusher.unsubscribe('inbox');
+      pusher.disconnect();
+    };
+  }, [session?.user?.email]);
+
+  useEffect(() => {
+    if (!session?.user?.email || !selectedConversationId) return;
+
+    const pusher = new Pusher(process.env.NEXT_PUBLIC_PUSHER_KEY!, {
+      cluster: process.env.NEXT_PUBLIC_PUSHER_CLUSTER!,
+    });
+
+    const channel = pusher.subscribe(`chat-${selectedConversationId}`);
+    channel.bind('new-message', (data: Message) => {
+      setMessages(prev => (prev.some(m => m._id === data._id) ? prev : [...prev, data]));
+    });
+
+    return () => {
+      channel.unbind_all();
+      pusher.unsubscribe(`chat-${selectedConversationId}`);
+      pusher.disconnect();
+    };
+  }, [session?.user?.email, selectedConversationId]);
 
   useEffect(() => {
     scrollToBottom();
@@ -320,6 +465,51 @@ export default function DashboardPage() {
     }
   };
 
+  const handleSaveBrandName = async () => {
+    setLoading(true);
+    try {
+      const response = await fetch('/api/user/profile', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ brandName }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Could not save brand name');
+      setBrandName(data.user.brandName || '');
+      alert('Brand name updated successfully.');
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not save brand name');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleProfileImageUpload = async (file?: File) => {
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+      alert('Choose a JPEG, PNG, or WebP image smaller than 5 MB.');
+      return;
+    }
+    setProfileImageUploading(true);
+    try {
+      const uploaded = await uploadedImage(file, 'profiles');
+      const baseUrl = process.env.NEXT_PUBLIC_R2_PUBLIC_URL?.replace(/\/$/, '') || '';
+      const imageUrl = `${baseUrl}/${uploaded.publicId}`;
+      const response = await fetch('/api/user/profile', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ profileImage: imageUrl }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Could not save profile picture');
+      setProfileImage(data.user.profileImage || imageUrl);
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not upload profile picture');
+    } finally {
+      setProfileImageUploading(false);
+    }
+  };
+
   const handleCancelEdit = () => {
     setEditingPhone(false);
     setPhoneInput('');
@@ -369,12 +559,26 @@ export default function DashboardPage() {
     );
   });
 
+  const getInitials = (name?: string | null) => {
+    const parts = (name || '').trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return 'U';
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+  };
+
+  const currentUserId = (session?.user as { id?: string } | undefined)?.id;
+  const unreadNotificationCount = conversations.reduce(
+    (sum, convo) => sum + (currentUserId ? convo.unreadCounts?.[currentUserId] || 0 : 0),
+    0
+  );
+
   const tabs = [
     { id: 'profile', label: 'Profile', icon: User },
+    { id: 'stats', label: 'Statistics', icon: BarChart3 },
     { id: 'messages', label: 'Messages', icon: MessageSquare },
-    { id: 'premium', label: 'Premium', icon: Crown },
+    ...(SHOW_PREMIUM ? [{ id: 'premium', label: 'Premium', icon: Crown }] : []),
     { id: 'settings', label: 'Settings', icon: Settings },
-    { id: 'notifications', label: 'Notifications', icon: Bell },
+    { id: 'notifications', label: 'Notifications', icon: Bell, badge: unreadNotificationCount },
   ];
 
   if (!session) {
@@ -396,11 +600,25 @@ export default function DashboardPage() {
           <div className="flex items-center justify-between h-16">
             <h1 className="text-2xl font-bold text-amber-50">Dashboard</h1>
             <div className="flex items-center space-x-4">
-              <button className="p-2 text-stone-400 hover:text-amber-200 transition-colors">
+              <button
+                type="button"
+                onClick={() => setActiveTab('notifications')}
+                aria-label="Notifications"
+                className="relative p-2 text-[var(--soft)] hover:text-[var(--main)] transition-colors"
+              >
                 <Bell className="w-6 h-6" />
+                {unreadNotificationCount > 0 && (
+                  <span className="absolute top-1 right-1 min-w-4 h-4 px-1 rounded-full bg-[var(--main)] text-[var(--on)] text-[10px] font-bold flex items-center justify-center">
+                    {unreadNotificationCount}
+                  </span>
+                )}
               </button>
-              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-amber-500 to-amber-700 flex items-center justify-center text-stone-950 font-bold border border-amber-400/30">
-                {session.user?.name?.charAt(0) || 'U'}
+              <div className="relative w-8 h-8 rounded-full overflow-hidden bg-[var(--main)]/20 flex items-center justify-center text-[var(--main)] text-xs font-bold border border-[var(--main)]/40">
+                {profileImage ? (
+                  <Image src={profileImage} alt="Profile" fill sizes="32px" className="object-cover" />
+                ) : (
+                  getInitials(brandName || session.user?.name)
+                )}
               </div>
             </div>
           </div>
@@ -424,8 +642,13 @@ export default function DashboardPage() {
                         : 'text-stone-300 hover:bg-[#211a14] border border-transparent'
                     }`}
                   >
-                    <Icon className={`w-5 h-5 ${activeTab === tab.id ? 'text-amber-400' : 'text-stone-400'}`} />
-                    <span>{tab.label}</span>
+                    <Icon className={`w-5 h-5 ${activeTab === tab.id ? 'text-[var(--main)]' : 'text-[var(--soft)]'}`} />
+                    <span className="flex-1 text-left">{tab.label}</span>
+                    {'badge' in tab && typeof tab.badge === 'number' && tab.badge > 0 && (
+                      <span className="px-2 py-0.5 rounded-full bg-[var(--main)] text-[var(--on)] text-[11px] font-bold">
+                        {tab.badge}
+                      </span>
+                    )}
                   </button>
                 );
               })}
@@ -434,13 +657,17 @@ export default function DashboardPage() {
             {/* User Card */}
             <div className="mt-8 bg-[#18130e] border border-amber-900/30 rounded-xl shadow-xl p-6">
               <div className="flex items-center space-x-4 mb-4">
-                <div className="w-16 h-16 rounded-full bg-gradient-to-br from-amber-600 to-amber-800 flex items-center justify-center text-amber-50 text-2xl font-bold border border-amber-500/30">
-                  {session.user?.name?.charAt(0) || 'U'}
+                <div className="relative w-16 h-16 flex-shrink-0 rounded-full overflow-hidden bg-[var(--main)]/20 flex items-center justify-center text-[var(--main)] text-xl font-bold border border-[var(--main)]/40">
+                  {profileImage ? (
+                    <Image src={profileImage} alt="Profile" fill sizes="64px" className="object-cover" />
+                  ) : (
+                    getInitials(brandName || session.user?.name)
+                  )}
                 </div>
-                <div>
-                  <h2 className="font-semibold text-amber-100">{session.user?.name}</h2>
-                  <p className="text-sm text-stone-400">{session.user?.email}</p>
-                  {premiumStatus.isPremium && (
+                <div className="min-w-0">
+                  <h2 className="font-semibold text-amber-100 truncate">{brandName || session.user?.name}</h2>
+                  <p className="text-sm text-stone-400 truncate">{session.user?.email}</p>
+                  {SHOW_PREMIUM && premiumStatus.isPremium && (
                     <div className="flex items-center text-amber-400 text-xs mt-1 font-medium">
                       <Crown className="w-3 h-3 mr-1" />
                       Premium Member
@@ -474,6 +701,62 @@ export default function DashboardPage() {
                         readOnly
                         className="flex-1 px-4 py-2 border border-amber-900/30 rounded-lg bg-[#211a14] text-stone-300"
                       />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label htmlFor="brand-name" className="block text-sm font-medium text-amber-200/80 mb-2">Brand or display name</label>
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      <input
+                        id="brand-name"
+                        type="text"
+                        value={brandName}
+                        onChange={(e) => setBrandName(e.target.value)}
+                        maxLength={60}
+                        placeholder={session.user?.name || 'Your shop or brand name'}
+                        className="flex-1 px-4 py-2 border border-amber-900/30 rounded-lg bg-[#211a14] text-stone-100 placeholder:text-stone-500"
+                      />
+                      <button onClick={handleSaveBrandName} disabled={loading} className="px-4 py-2 rounded-lg bg-amber-500 text-stone-950 font-semibold disabled:opacity-60">Save name</button>
+                    </div>
+                    <p className="mt-1 text-xs text-stone-400">This name appears on your public profile and listing cards. Leave it empty to use your account name.</p>
+                  </div>
+
+                  <div>
+                    <label htmlFor="profile-picture" className="block text-sm font-medium text-[var(--ink)] mb-2">Profile picture</label>
+                    <div className="flex items-center gap-4">
+                      <div className="relative h-20 w-20 flex-shrink-0">
+                        <div className="relative h-full w-full overflow-hidden rounded-full border border-[var(--main)]/40 bg-[var(--main)]/20 flex items-center justify-center text-[var(--main)] text-2xl font-bold">
+                          {profileImage ? (
+                            <Image src={profileImage} alt="Your profile picture" fill sizes="80px" className="object-cover" />
+                          ) : (
+                            getInitials(brandName || session.user?.name)
+                          )}
+                        </div>
+                        <label
+                          htmlFor="profile-picture"
+                          title="Upload profile picture"
+                          aria-label="Upload profile picture"
+                          className={`absolute -bottom-0.5 -right-0.5 h-7 w-7 rounded-full bg-[var(--main)] text-[var(--on)] border-2 border-[var(--card)] shadow-md flex items-center justify-center cursor-pointer hover:brightness-110 transition-all ${
+                            profileImageUploading ? 'opacity-60 pointer-events-none' : ''
+                          }`}
+                        >
+                          <Plus className="w-4 h-4 stroke-[2.5]" />
+                        </label>
+                      </div>
+                      <input
+                        id="profile-picture"
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        disabled={profileImageUploading}
+                        onChange={(e) => handleProfileImageUpload(e.target.files?.[0])}
+                        className="sr-only"
+                      />
+                      <div className="text-xs text-[var(--soft)]">
+                        <p className="font-medium text-[var(--main)]">
+                          {profileImageUploading ? 'Uploading picture…' : 'Tap + to add or change photo'}
+                        </p>
+                        <p className="mt-0.5">JPEG, PNG, or WebP, up to 5 MB. Shown with your brand name on listings.</p>
+                      </div>
                     </div>
                   </div>
 
@@ -560,10 +843,10 @@ export default function DashboardPage() {
                       accept="image/*"
                       onChange={(e) => {
                         if (e.target.files && e.target.files[0]) {
-                          uploadedImage(e.target.files[0]);
+                          uploadedImage(e.target.files[0], 'verification').then(setVerificationID).catch((error) => alert(error instanceof Error ? error.message : 'Could not upload document'));
                         }
                       }}
-                      className="flex-1 px-4 py-2 bg-[#211a14] border border-amber-900/30 rounded-lg text-stone-300 file:mr-4 file:py-1 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-amber-500/20 file:text-amber-300 hover:file:bg-amber-500/30 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                      className="flex-1 px-4 py-2 bg-[var(--card)] border border-[var(--line)] rounded-lg text-[var(--soft)] file:mr-4 file:py-1.5 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-[var(--main)]/15 file:text-[var(--main)] hover:file:bg-[var(--main)]/25 focus:outline-none focus:ring-2 focus:ring-[var(--main)]"
                     />
                   </div>
                   <button
@@ -691,7 +974,7 @@ export default function DashboardPage() {
                         {/* Messages */}
                         <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-[#0d0a08]">
                           {messages.map((msg) => {
-                            const isOwnMessage = msg.senderId === (session.user as any)?.id;
+                            const isOwnMessage = msg.senderId.trim().toLowerCase() === String((session.user as any)?.id || '').trim().toLowerCase();
                             return (
                               <div
                                 key={msg._id}
@@ -752,7 +1035,7 @@ export default function DashboardPage() {
             )}
 
             {/* Premium Tab */}
-            {activeTab === 'premium' && (
+            {SHOW_PREMIUM && activeTab === 'premium' && (
               <div className="space-y-6">
                 {/* Current Status */}
                 <div className="bg-[#18130e] border border-amber-900/30 rounded-xl shadow-xl p-6">
@@ -908,10 +1191,170 @@ export default function DashboardPage() {
                         <h4 className="font-medium text-red-300">Delete Account</h4>
                         <p className="text-sm text-red-400/70">Permanently delete your account and all data</p>
                       </div>
-                      <button className="px-4 py-2 bg-red-600 text-white font-medium rounded-lg text-sm hover:bg-red-700 transition-colors">
-                        Delete
-                      </button>
+                      <Link href="/delete-account" className="px-4 py-2 bg-red-600 text-white font-semibold rounded-full text-sm hover:bg-red-700 transition-colors">Request deletion</Link>
                     </div>
+                    <div className="mt-4 flex flex-wrap gap-4 text-sm">
+                      <Link href="/privacy" className="text-amber-300 underline underline-offset-4">Privacy policy</Link>
+                      <Link href="/delete-account" className="text-amber-300 underline underline-offset-4">Account deletion request</Link>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Statistics Tab */}
+            {activeTab === 'stats' && (
+              <div className="space-y-6">
+                <div className="glass p-6">
+                  <div className="flex items-center justify-between gap-4 mb-6">
+                    <div>
+                      <h2 className="text-xl font-semibold text-[var(--ink)]">Your Performance & Engagement</h2>
+                      <p className="text-sm text-[var(--soft)] mt-1">
+                        Track profile visits, top-selling items, and your most liked listings.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={fetchUserStats}
+                      disabled={statsLoading}
+                      className="btn-secondary px-4 py-2 text-xs font-semibold"
+                    >
+                      {statsLoading ? 'Refreshing…' : 'Refresh'}
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                    <div className="rounded-2xl border border-[var(--line)] bg-[var(--card)]/80 p-4">
+                      <div className="flex items-center justify-between text-[var(--soft)] text-xs font-semibold uppercase tracking-wider">
+                        <span>Profile Views</span>
+                        <Eye className="w-4 h-4 text-[var(--main)]" />
+                      </div>
+                      <p className="mt-2 text-2xl font-bold text-[var(--ink)]">
+                        {userStats?.profileViews ?? 0}
+                      </p>
+                      <p className="mt-1 text-xs text-[var(--soft)]">People who visited your profile</p>
+                    </div>
+
+                    <div className="rounded-2xl border border-[var(--line)] bg-[var(--card)]/80 p-4">
+                      <div className="flex items-center justify-between text-[var(--soft)] text-xs font-semibold uppercase tracking-wider">
+                        <span>Listing Views</span>
+                        <TrendingUp className="w-4 h-4 text-[var(--hi)]" />
+                      </div>
+                      <p className="mt-2 text-2xl font-bold text-[var(--ink)]">
+                        {userStats?.totalListingViews ?? 0}
+                      </p>
+                      <p className="mt-1 text-xs text-[var(--soft)]">
+                        Across {userStats?.totalListings ?? 0} listings · {userStats?.totalInquiries ?? 0} inquiries
+                      </p>
+                    </div>
+
+                    <div className="rounded-2xl border border-[var(--line)] bg-[var(--card)]/80 p-4">
+                      <div className="flex items-center justify-between text-[var(--soft)] text-xs font-semibold uppercase tracking-wider">
+                        <span>Total Likes</span>
+                        <Heart className="w-4 h-4 text-[var(--main)]" />
+                      </div>
+                      <p className="mt-2 text-2xl font-bold text-[var(--ink)]">
+                        {userStats?.totalLikes ?? 0}
+                      </p>
+                      <p className="mt-1 text-xs text-[var(--soft)]">Hearts across all your items</p>
+                    </div>
+
+                    <div className="rounded-2xl border border-[var(--line)] bg-[var(--card)]/80 p-4">
+                      <div className="flex items-center justify-between text-[var(--soft)] text-xs font-semibold uppercase tracking-wider">
+                        <span>Sold &amp; Rented</span>
+                        <ShoppingBag className="w-4 h-4 text-[var(--hi)]" />
+                      </div>
+                      <p className="mt-2 text-2xl font-bold text-[var(--ink)]">
+                        {(userStats?.soldCount ?? 0) + (userStats?.rentedCount ?? 0)}
+                      </p>
+                      <p className="mt-1 text-xs text-[var(--soft)]">
+                        {userStats?.soldCount ?? 0} sold · {userStats?.rentedCount ?? 0} rented · {userStats?.activeCount ?? 0} active
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  {/* Most Liked Items */}
+                  <div className="glass p-6">
+                    <h3 className="text-lg font-semibold text-[var(--ink)] mb-4 flex items-center gap-2">
+                      <Heart className="w-4 h-4 text-[var(--main)]" />
+                      Most Liked Items
+                    </h3>
+                    {!userStats || userStats.topLikedListings.length === 0 ? (
+                      <p className="text-sm text-[var(--soft)]">No listings yet.</p>
+                    ) : (
+                      <div className="space-y-3">
+                        {userStats.topLikedListings.map((item, idx) => (
+                          <div
+                            key={item._id}
+                            className="flex items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[var(--card)]/70 p-3"
+                          >
+                            <div className="min-w-0">
+                              <p className="text-sm font-semibold text-[var(--ink)] truncate">
+                                #{idx + 1} {item.title}
+                              </p>
+                              <p className="text-xs text-[var(--soft)] capitalize">
+                                {item.category} · {item.views} views
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-2 flex-shrink-0">
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--main)]/15 text-[var(--main)] text-xs font-bold">
+                                <Heart className="w-3 h-3 fill-current" />
+                                {item.likesCount}
+                              </span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Most Sold Categories & Items */}
+                  <div className="glass p-6">
+                    <h3 className="text-lg font-semibold text-[var(--ink)] mb-4 flex items-center gap-2">
+                      <ShoppingBag className="w-4 h-4 text-[var(--hi)]" />
+                      Top Selling Categories &amp; Items
+                    </h3>
+                    {!userStats || (userStats.topSoldCategories.length === 0 && userStats.soldItems.length === 0) ? (
+                      <p className="text-sm text-[var(--soft)]">
+                        No sold or rented items yet. Mark a listing as Sold or Rented in My Listings to see sales trends.
+                      </p>
+                    ) : (
+                      <div className="space-y-4">
+                        {userStats.topSoldCategories.length > 0 && (
+                          <div className="flex flex-wrap gap-2">
+                            {userStats.topSoldCategories.map((cat) => (
+                              <span
+                                key={cat.category}
+                                className="px-3 py-1 rounded-full border border-[var(--line)] bg-[var(--main)]/12 text-[var(--ink)] text-xs font-semibold capitalize"
+                              >
+                                {cat.category}: {cat.total} ({cat.sold} sold, {cat.rented} rented)
+                              </span>
+                            ))}
+                          </div>
+                        )}
+
+                        <div className="space-y-2.5">
+                          {userStats.soldItems.map((item) => (
+                            <div
+                              key={item._id}
+                              className="flex items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[var(--card)]/70 p-3"
+                            >
+                              <div className="min-w-0">
+                                <p className="text-sm font-semibold text-[var(--ink)] truncate">{item.title}</p>
+                                <p className="text-xs text-[var(--soft)] capitalize">
+                                  {item.category} · {item.price.toLocaleString()} ETB
+                                </p>
+                              </div>
+                              <span className="px-2.5 py-1 rounded-full bg-[var(--hi)]/20 text-[var(--hi)] text-xs font-bold uppercase">
+                                {item.availability}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -919,25 +1362,86 @@ export default function DashboardPage() {
 
             {/* Notifications Tab */}
             {activeTab === 'notifications' && (
-              <div className="bg-[#18130e] border border-amber-900/30 rounded-xl shadow-xl p-6">
-                <h2 className="text-xl font-semibold text-amber-100 mb-6">Notifications</h2>
-                
-                <div className="space-y-4">
-                  {[1, 2, 3].map((i) => (
-                    <div key={i} className="flex items-start space-x-4 p-4 bg-[#211a14] border border-amber-900/20 rounded-lg">
-                      <div className="w-10 h-10 rounded-full bg-amber-500/20 border border-amber-500/30 flex items-center justify-center flex-shrink-0">
-                        <Bell className="w-5 h-5 text-amber-400" />
-                      </div>
-                      <div className="flex-1">
-                        <p className="font-medium text-amber-100">New inquiry on your listing</p>
-                        <p className="text-sm text-stone-300 mt-1">
-                          Someone is interested in your Toyota Camry 2020 listing
-                        </p>
-                        <p className="text-xs text-stone-500 mt-2">2 hours ago</p>
-                      </div>
-                    </div>
-                  ))}
+              <div className="glass p-6">
+                <div className="flex items-center justify-between gap-4 mb-6">
+                  <div>
+                    <h2 className="text-xl font-semibold text-[var(--ink)]">Notifications</h2>
+                    <p className="text-sm text-[var(--soft)] mt-1">
+                      Recent buyer inquiries and unread messages.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => fetchConversations()}
+                    disabled={conversationsLoading}
+                    className="btn-secondary px-4 py-2 text-xs font-semibold"
+                  >
+                    {conversationsLoading ? 'Refreshing…' : 'Refresh'}
+                  </button>
                 </div>
+
+                {conversationsLoading ? (
+                  <p className="text-sm text-[var(--soft)]">Loading notifications…</p>
+                ) : conversations.length === 0 ? (
+                  <div className="rounded-2xl border border-[var(--line)] bg-[var(--card)]/60 p-8 text-center">
+                    <Bell className="w-8 h-8 text-[var(--soft)] mx-auto mb-2" />
+                    <p className="text-sm font-medium text-[var(--ink)]">No notifications yet</p>
+                    <p className="text-xs text-[var(--soft)] mt-1">
+                      New inquiries and messages on your listings will appear here.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {conversations.map((convo) => {
+                      const otherUser = getOtherUser(convo);
+                      const unreadCount = currentUserId ? convo.unreadCounts?.[currentUserId] || 0 : 0;
+                      return (
+                        <div
+                          key={convo._id}
+                          className={`flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl border transition-colors ${
+                            unreadCount > 0
+                              ? 'border-[var(--main)]/50 bg-[var(--main)]/10'
+                              : 'border-[var(--line)] bg-[var(--card)]/70'
+                          }`}
+                        >
+                          <div className="flex items-start gap-3.5 min-w-0">
+                            <div className="w-10 h-10 rounded-full bg-[var(--main)]/20 border border-[var(--main)]/35 flex items-center justify-center flex-shrink-0">
+                              <Bell className="w-5 h-5 text-[var(--main)]" />
+                            </div>
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <p className="font-semibold text-[var(--ink)] text-sm">
+                                  {otherUser?.name || 'Marketplace User'}
+                                  {convo.listingId?.title ? ` · ${convo.listingId.title}` : ''}
+                                </p>
+                                {unreadCount > 0 && (
+                                  <span className="px-2 py-0.5 rounded-full bg-[var(--main)] text-[var(--on)] text-[10px] font-bold">
+                                    {unreadCount} new
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-sm text-[var(--soft)] mt-1 truncate">
+                                {convo.lastMessage || 'Started a conversation about your listing'}
+                              </p>
+                              {convo.lastMessageAt && (
+                                <p className="text-xs text-[var(--soft)]/80 mt-1">
+                                  {formatMessageDate(convo.lastMessageAt)}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+
+                          <Link
+                            href={`/chat/${convo._id}`}
+                            className="self-start sm:self-center px-4 py-2 rounded-full bg-[var(--main)] text-[var(--on)] text-xs font-semibold hover:brightness-110 transition-all whitespace-nowrap"
+                          >
+                            Open Chat
+                          </Link>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             )}
           </div>

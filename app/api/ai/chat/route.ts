@@ -5,24 +5,34 @@ export async function POST(req: NextRequest) {
   try {
     const { messages } = await req.json();
 
-    if (!messages || !Array.isArray(messages) || messages.length === 0) {
+    if (!messages || !Array.isArray(messages) || messages.length === 0 || messages.length > 12) {
       return new Response(
-        JSON.stringify({ error: "Messages array is required" }),
+        JSON.stringify({ error: "Send between 1 and 12 recent messages" }),
         { status: 400, headers: { "Content-Type": "application/json" } }
       );
     }
 
-    const hasUserMessage = messages.some(
-      (m: { role: string }) => m.role === "user"
-    );
-    if (!hasUserMessage) {
+    const recentMessages = messages.slice(-8);
+    if (recentMessages.some((m) => !m || !["user", "assistant"].includes(m.role) || typeof m.content !== "string")) {
+      return new Response(JSON.stringify({ error: "Invalid message format" }), {
+        status: 400,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+    if (recentMessages.some((m) => m.content.length > 1200) || recentMessages.reduce((total, m) => total + m.content.length, 0) > 6000) {
+      return new Response(JSON.stringify({ error: "Recent chat history is too long" }), {
+        status: 413,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+    if (recentMessages.at(-1)?.role !== "user") {
       return new Response(
-        JSON.stringify({ error: "At least one user message is required" }),
+        JSON.stringify({ error: "The latest message must be from the user" }),
         { status: 400, headers: { "Content-Type": "application/json" } }
       );
     }
 
-    const chatMessages = messages.map(
+    const chatMessages = recentMessages.map(
       (m: { role: string; content: string }) => ({
         role: m.role === "assistant" ? ("assistant" as const) : ("user" as const),
         content: m.content,

@@ -22,7 +22,7 @@ export const topUsersDeclaration = {
       },
       limit: {
         type: SchemaType.NUMBER,
-        description: "Max results to return (default 5, max 10).",
+        description: "1 to 5 results; defaults to 5.",
       },
     },
     required: [],
@@ -39,39 +39,30 @@ export async function executeTopUsers(args: TopUsersArgs) {
   await connectDB();
 
   const minRating = args.minRating ?? 4;
-  const limit = Math.min(args.limit ?? 5, 10);
+  const requestedLimit = Number.isFinite(args.limit) ? Math.floor(args.limit!) : 5;
+  const limit = Math.min(5, Math.max(1, requestedLimit));
 
-  // Get listing IDs filtered by category if provided
-  const listingFilter: Record<string, unknown> = { status: "approved" };
-  if (args.category) {
-    listingFilter.category = args.category;
-  }
-  const validListings = await Listing.find(listingFilter)
-    .select("_id owner")
-    .lean();
+  const listingMatch: Record<string, unknown> = {
+    status: "approved",
+    $or: [{ availability: "active" }, { availability: { $exists: false } }],
+  };
+  if (args.category) listingMatch.category = args.category;
 
-  const listingIds = validListings.map((l) => l._id);
-
-  if (listingIds.length === 0) {
-    return { results: [], message: "No listings found for this category." };
-  }
-
-  // Aggregate ratings per seller
-  const sellerStats = await Rating.aggregate([
-    { $match: { listing: { $in: listingIds } } },
+  const sellerStats = await Listing.aggregate([
+    { $match: listingMatch },
     {
       $lookup: {
-        from: "listings",
-        localField: "listing",
-        foreignField: "_id",
-        as: "listingDoc",
+        from: Rating.collection.name,
+        localField: "_id",
+        foreignField: "listing",
+        as: "ratings",
       },
     },
-    { $unwind: "$listingDoc" },
+    { $unwind: "$ratings" },
     {
       $group: {
-        _id: "$listingDoc.owner",
-        avgRating: { $avg: "$rating" },
+        _id: "$owner",
+        avgRating: { $avg: "$ratings.rating" },
         totalRatings: { $sum: 1 },
       },
     },
@@ -91,7 +82,7 @@ export async function executeTopUsers(args: TopUsersArgs) {
   const User = (await import("@/models/User")).default;
   const sellerIds = sellerStats.map((s) => s._id);
   const users = await User.find({ _id: { $in: sellerIds } })
-    .select("name profileImage isPremium isVerified")
+    .select("name brandName isPremium isVerified")
     .lean();
 
   const userMap = new Map(users.map((u) => [u._id.toString(), u]));
@@ -100,7 +91,7 @@ export async function executeTopUsers(args: TopUsersArgs) {
     const user = userMap.get(s._id.toString());
     return {
       userId: s._id.toString(),
-      name: user?.name ?? "Unknown",
+      name: user?.brandName?.trim() || user?.name || "Unknown",
       isPremium: user?.isPremium ?? false,
       isVerified: user?.isVerified ?? false,
       averageRating: Math.round(s.avgRating * 10) / 10,

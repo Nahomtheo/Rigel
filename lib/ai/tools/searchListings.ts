@@ -4,56 +4,49 @@ import Listing from "@/models/Listing";
 
 export const searchListingsDeclaration = {
   name: "search_listings",
-  description:
-    "Search for listings on Rigel Market. Returns matching items across cars, housing, rentals, and clothes. Use this when users want to find, browse, or discover listings.",
+      description: "Find live listings matching a user's request.",
   parameters: {
     type: SchemaType.OBJECT,
     properties: {
       query: {
         type: SchemaType.STRING,
-        description:
-          "Free-text search query (e.g. 'Toyota', 'apartment in Addis', 'wedding car'). Supports English and Amharic.",
+        description: "Short item or location query in English or Amharic.",
       },
       category: {
         type: SchemaType.STRING,
-        description:
-          "Filter by category: car, rental, housing, or clothes.",
+        description: "car, rental, housing, or clothes.",
       },
       subcategory: {
         type: SchemaType.STRING,
-        description:
-          "Filter by subcategory (e.g. sedan, suv, apartment, men, women, wedding_car, daily_rental).",
+        description: "Optional subcategory.",
       },
       city: {
         type: SchemaType.STRING,
-        description:
-          "Filter by city name (e.g. Addis Ababa, Hawassa, Bahir Dar).",
+        description: "Optional Ethiopian city.",
       },
       region: {
         type: SchemaType.STRING,
-        description:
-          "Filter by Ethiopian region (e.g. Oromia, Amhara, Tigray).",
+        description: "Optional Ethiopian region.",
       },
       minPrice: {
         type: SchemaType.NUMBER,
-        description: "Minimum price in Ethiopian Birr (ETB).",
+        description: "Minimum ETB price.",
       },
       maxPrice: {
         type: SchemaType.NUMBER,
-        description: "Maximum price in Ethiopian Birr (ETB).",
+        description: "Maximum ETB price.",
       },
       isElectric: {
         type: SchemaType.BOOLEAN,
-        description: "If true, only return electric vehicles.",
+        description: "Only electric vehicles.",
       },
       sort: {
         type: SchemaType.STRING,
-        description:
-          "Sort order: 'newest' (default), 'price-low', 'price-high', 'oldest'.",
+        description: "newest, price-low, price-high, or oldest.",
       },
       limit: {
         type: SchemaType.NUMBER,
-        description: "Max results to return (default 5, max 10).",
+        description: "1 to 5 results; defaults to 5.",
       },
     },
     required: [],
@@ -78,7 +71,7 @@ export async function executeSearchListings(args: SearchArgs) {
 
   const filter: Record<string, unknown> = {
     status: "approved",
-    $or: [{ availability: "active" }, { availability: { $exists: false } }],
+    $and: [{ $or: [{ availability: "active" }, { availability: { $exists: false } }] }],
   };
 
   if (args.category) {
@@ -88,10 +81,10 @@ export async function executeSearchListings(args: SearchArgs) {
     filter.subcategory = args.subcategory;
   }
   if (args.city) {
-    filter["location.city"] = { $regex: args.city, $options: "i" };
+    filter["location.city"] = { $regex: args.city.slice(0, 80).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" };
   }
   if (args.region) {
-    filter["location.region"] = { $regex: args.region, $options: "i" };
+    filter["location.region"] = { $regex: args.region.slice(0, 80).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" };
   }
   if (args.isElectric) {
     filter.isElectric = true;
@@ -104,7 +97,7 @@ export async function executeSearchListings(args: SearchArgs) {
   }
 
   if (args.query) {
-    const escaped = args.query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const escaped = args.query.slice(0, 100).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const regex = new RegExp(escaped, "i"); 
     
     filter.$or = [
@@ -130,7 +123,8 @@ export async function executeSearchListings(args: SearchArgs) {
       break;
   }
 
-  const limit = Math.min(args.limit ?? 5, 10);
+  const requestedLimit = Number.isFinite(args.limit) ? Math.floor(args.limit!) : 5;
+  const limit = Math.min(5, Math.max(1, requestedLimit));
 
   const listings = await Listing.find(filter)
     .sort(sortOption)
@@ -153,11 +147,7 @@ export async function executeSearchListings(args: SearchArgs) {
     region: l.location?.region ?? "N/A",
     isElectric: l.isElectric,
     seller: (l.owner as unknown as { name?: string })?.name ?? "Unknown",
-    views: l.views,
     rating: l.averageRating ?? 0,
-    ratingCount: l.ratingCount ?? 0,
-    featured: l.isFeatured,
-    createdAt: l.createdAt,
   }));
 
   return { results: formatted, count: formatted.length };

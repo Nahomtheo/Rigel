@@ -5,21 +5,24 @@ import { connectDB } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin-auth";
 
 
+const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 export  async function GET( req:Request ) {
     const { response } = await requireAdmin();
     if (response) return response;
 
     const {searchParams} = new URL(req.url)
-    const search=searchParams.get("search") || ""
+    const search=(searchParams.get("search") || "").trim().slice(0, 80)
     const isVerified=searchParams.get("isVerified")
     const role=searchParams.get("role")
     const isPremium=searchParams.get("isPremium")
     const isBanned=searchParams.get("isBanned")
     const query: Record<string, unknown> = {}
     if (search){
+        const safeSearch = escapeRegex(search);
         query.$or=[
-            {name:{$regex:search,$options:"i"}},
-            {email:{$regex:search,$options:"i"}}
+            {name:{$regex:safeSearch,$options:"i"}},
+            {email:{$regex:safeSearch,$options:"i"}}
         ]
     }
     if (isVerified !== null && isVerified !== undefined && isVerified !== "") {

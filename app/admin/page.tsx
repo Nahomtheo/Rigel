@@ -13,6 +13,7 @@ import {
   RefreshCw,
   Settings,
   Users,
+  UserX,
 } from "lucide-react";
 
 export default async  function AdminDashboard() {
@@ -31,6 +32,7 @@ export default async  function AdminDashboard() {
 
   const quickActions = [
     { label: "Manage Users", href: "/admin/manageUsers", icon: Users },
+    { label: "Account Deletion Requests", href: "/admin/account-deletion-requests", icon: UserX },
     { label: "Manage Listings", href: "/admin/manageListings", icon: ClipboardList },
     { label: "Manage Ads", href: "/admin/ads", icon: ImageIcon },
     { label: "Reports", href: "/admin/reports", icon: FileWarning },

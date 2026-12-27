@@ -8,6 +8,10 @@ import LogoLoader from "../components/LogoLoader";
 
 export default function LoginPage() {
   const router = useRouter();
+  const getCallbackUrl = () => {
+    const callbackUrl = new URLSearchParams(window.location.search).get("callbackUrl");
+    return callbackUrl?.startsWith("/") && !callbackUrl.startsWith("//") ? callbackUrl : "/dashboard";
+  };
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -19,7 +23,7 @@ export default function LoginPage() {
   // Redirect already authenticated users
   useEffect(() => {
     if (status === "authenticated") {
-      router.replace("/dashboard");
+      router.replace(getCallbackUrl());
     }
   }, [status, router]);
 
@@ -41,7 +45,7 @@ export default function LoginPage() {
 
     try {
       const res = await signIn("google", {
-        callbackUrl: "/dashboard",
+        callbackUrl: getCallbackUrl(),
         redirect: false,
       });
 
@@ -78,7 +82,7 @@ export default function LoginPage() {
           "Invalid email or password. Please check your credentials and try again."
         );
       } else if (res?.ok) {
-        router.replace(res.url || "/dashboard");
+        router.replace(getCallbackUrl());
       }
     } catch (err) {
       console.error("Login error:", err);
@@ -315,7 +319,7 @@ export default function LoginPage() {
 
         {/* Footer */}
         <p className="text-center text-stone-400 text-sm mt-6">
-          Don't have an account?{" "}
+          Don&apos;t have an account?{" "}
           <Link
             href="/signup"
             className="text-amber-400 hover:text-amber-300 font-medium transition-colors"

@@ -5,20 +5,26 @@ import bcrypt from "bcryptjs";
 import { connectDB } from "./db";
 import User from "../models/User";
 
+type AuthUser = {
+  id: string;
+  email?: string | null;
+  phone?: string;
+  name?: string | null;
+  role?: string;
+};
+
 export const authOptions: NextAuthOptions = {
   session: {
     strategy: "jwt",
-    maxAge: 60 * 60 * 24 * 7
+    maxAge: 60 * 60 * 24 * 7,
   },
 
   providers: [
-    // 🔵 Google Login
     GoogleProvider({
       clientId: process.env.GOOGLE_CLIENT_ID!,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
     }),
 
-    // 🟢 Credentials Login
     CredentialsProvider({
       name: "credentials",
       credentials: {
@@ -28,16 +34,21 @@ export const authOptions: NextAuthOptions = {
       },
 
       async authorize(credentials) {
+        const email =
+          typeof credentials?.email === "string"
+            ? credentials.email.trim().toLowerCase()
+            : "";
+        const password =
+          typeof credentials?.password === "string" ? credentials.password : "";
+
+        if (!email || !password) return null;
+
         await connectDB();
 
-        const user = await User.findOne({ email: credentials?.email });
-        if (!user) return null;
+        const user = await User.findOne({ email });
+        if (!user || !user.password || user.isBanned) return null;
 
-        const isValid = await bcrypt.compare(
-          credentials!.password,
-          user.password
-        );
-
+        const isValid = await bcrypt.compare(password, user.password);
         if (!isValid) return null;
 
         return {
@@ -45,58 +56,58 @@ export const authOptions: NextAuthOptions = {
           email: user.email,
           phone: user.phone,
           name: user.name,
-          role:user.role
+          role: user.role,
         };
       },
     }),
   ],
 
- callbacks: {
-  async signIn({ user, account }) {
-    await connectDB();
+  callbacks: {
+    async signIn({ user, account }) {
+      await connectDB();
 
-    if (account?.provider === "google") {
-      const existing = await User.findOne({ email: user.email });
+      if (account?.provider === "google") {
+        if (!user.email) return false;
+        const email = user.email.trim().toLowerCase();
+        const existing = await User.findOne({ email });
+        const authUser = user as unknown as AuthUser;
 
-      if (!existing) {
-        const newUser = await User.create({
-          email: user.email,
-          name: user.name,
-          image: user.image,
-          role:"user",
-          provider: "google",
-        });
-
-        // attach mongo id to user object for jwt step 
-        (user as any).id = newUser._id.toString();
-        (user as any ).role=newUser.role.toString()
-      } else {
-        // attach existing mongo id
-        (user as any).id = existing._id.toString();
-        (user as any).role=existing.role.toString()
+        if (!existing) {
+          const newUser = await User.create({
+            email,
+            name: user.name,
+            image: user.image,
+            role: "user",
+            provider: "google",
+          });
+          authUser.id = newUser._id.toString();
+          authUser.role = String(newUser.role ?? "user");
+        } else {
+          if (existing.isBanned) return false;
+          authUser.id = existing._id.toString();
+          authUser.role = String(existing.role ?? "user");
+        }
       }
-    }
 
-    return true;
+      return true;
+    },
+
+    async jwt({ token, user }) {
+      if (user) {
+        const authUser = user as unknown as AuthUser;
+        token.id = authUser.id;
+        token.role = authUser.role;
+      }
+      return token;
+    },
+
+    async session({ session, token }) {
+      if (session.user) {
+        const sessionUser = session.user as AuthUser;
+        sessionUser.id = token.id as string;
+        sessionUser.role = token.role as string | undefined;
+      }
+      return session;
+    },
   },
-
-  async jwt({ token, user }) {
-    if (user) {
-      token.id = (user as any).id;
-      token.role=(user as any).role
-    }
-    return token;
-  },
-
-  async session({ session, token }) {
-    if (session.user) {
-    (session.user as any).id = token.id as string;
-    (session.user as any).role = token.role;
-
-    }
-    return session;
-  },
-}
-
- 
 };
