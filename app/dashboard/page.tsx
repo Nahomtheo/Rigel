@@ -101,6 +101,7 @@ export default function DashboardPage() {
   const [newMessage, setNewMessage] = useState('');
   const [conversationsLoading, setConversationsLoading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messageInputRef = useRef<HTMLInputElement>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [typeofDocument, setTypeofDocument] = useState('');
   const [verificationID, setVerificationID] = useState({ url: '', publicId: '' });
@@ -926,7 +927,7 @@ export default function DashboardPage() {
 
                 {selectedConversation && (
                   <div
-                    className="fixed inset-0 z-[100] flex items-center justify-center bg-black/55 p-2 backdrop-blur-md sm:p-5"
+                    className="fixed inset-0 bottom-[var(--keyboard-inset,0px)] z-[100] flex items-center justify-center bg-black/55 p-2 backdrop-blur-md sm:p-5"
                     onMouseDown={(event) => {
                       if (event.target === event.currentTarget) setSelectedConversation(null);
                     }}
@@ -935,7 +936,7 @@ export default function DashboardPage() {
                       role="dialog"
                       aria-modal="true"
                       aria-label={`Chat with ${getOtherUser(selectedConversation)?.name || 'user'}`}
-                      className="flex h-[min(88dvh,760px)] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-amber-900/40 bg-[#0d0a08] shadow-2xl shadow-black/60"
+                      className="flex h-[min(88dvh,760px)] max-h-[calc(100dvh_-_var(--keyboard-inset,0px)_-_2rem)] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-amber-900/40 bg-[#0d0a08] shadow-2xl shadow-black/60"
                     >
                       <header className="flex shrink-0 items-center gap-3 border-b border-amber-900/30 bg-[#18130e] p-4">
                         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-amber-500/30 bg-gradient-to-br from-amber-600 to-amber-800 font-semibold text-amber-50">
@@ -979,6 +980,7 @@ export default function DashboardPage() {
                       <div className="shrink-0 border-t border-amber-900/30 bg-[#18130e] p-3 sm:p-4">
                         <div className="flex gap-2">
                           <input
+                            ref={messageInputRef}
                             type="text"
                             value={newMessage}
                             onChange={(e) => setNewMessage(e.target.value)}
@@ -993,6 +995,7 @@ export default function DashboardPage() {
                           />
                           <button
                             onClick={sendMessage}
+                            onPointerDown={(event) => event.preventDefault()}
                             disabled={!newMessage.trim()}
                             className="flex items-center gap-2 rounded-lg bg-gradient-to-r from-amber-500 to-amber-600 px-4 py-2 font-bold text-stone-950 shadow-md shadow-amber-950/40 transition-colors hover:from-amber-400 hover:to-amber-500 disabled:cursor-not-allowed disabled:opacity-50 sm:px-5"
                           >

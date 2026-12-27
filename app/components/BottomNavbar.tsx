@@ -12,14 +12,18 @@ import {
 } from "lucide-react";
 import clsx from "clsx";
 import { useSession } from "next-auth/react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 export default function BottomNavbar() {
   const pathname = usePathname();
   const { data: session } = useSession();
+  const [textEntryFocused, setTextEntryFocused] = useState(false);
 
   useEffect(() => {
     const visualViewport = window.visualViewport;
+    const isTextEntry = (element: Element | null) => element instanceof HTMLElement && (
+      element.matches('textarea, [contenteditable="true"], input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"])')
+    );
     const updateKeyboardInset = () => {
       const visibleBottom = visualViewport
         ? visualViewport.height + visualViewport.offsetTop
@@ -27,19 +31,42 @@ export default function BottomNavbar() {
       const keyboardInset = Math.max(0, window.innerHeight - visibleBottom);
       document.documentElement.style.setProperty("--keyboard-inset", `${keyboardInset}px`);
     };
+    const updateFocusState = () => {
+      setTextEntryFocused(
+        window.matchMedia("(max-width: 767px)").matches && isTextEntry(document.activeElement)
+      );
+    };
+    const handleFocusOut = () => requestAnimationFrame(updateFocusState);
 
     updateKeyboardInset();
+    updateFocusState();
     visualViewport?.addEventListener("resize", updateKeyboardInset);
     visualViewport?.addEventListener("scroll", updateKeyboardInset);
     window.addEventListener("resize", updateKeyboardInset);
+    window.addEventListener("resize", updateFocusState);
+    document.addEventListener("focusin", updateFocusState);
+    document.addEventListener("focusout", handleFocusOut);
 
     return () => {
       visualViewport?.removeEventListener("resize", updateKeyboardInset);
       visualViewport?.removeEventListener("scroll", updateKeyboardInset);
       window.removeEventListener("resize", updateKeyboardInset);
+      window.removeEventListener("resize", updateFocusState);
+      document.removeEventListener("focusin", updateFocusState);
+      document.removeEventListener("focusout", handleFocusOut);
       document.documentElement.style.removeProperty("--keyboard-inset");
+      document.documentElement.style.removeProperty("--mobile-bottom-nav-space");
+      document.body.style.paddingBottom = "";
     };
   }, []);
+
+  useEffect(() => {
+    document.documentElement.style.setProperty(
+      "--mobile-bottom-nav-space",
+      textEntryFocused ? "0px" : "4rem"
+    );
+    document.body.style.paddingBottom = textEntryFocused ? "0px" : "";
+  }, [textEntryFocused]);
 
   const navItems = [
     { name: "Home", href: "/", icon: Home },
@@ -49,6 +76,8 @@ export default function BottomNavbar() {
     { name: "Inbox", href: "/chat", icon: MessageSquareText, authRequired: true },
     { name: "Profile", href: "/dashboard", icon: User, authRequired: true },
   ];
+
+  if (textEntryFocused) return null;
 
   return (
     <nav className="fixed inset-x-0 bottom-[var(--keyboard-inset,0px)] z-50 border-t border-[var(--line)] bg-[var(--card)]/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl shadow-[0_-8px_28px_color-mix(in_srgb,var(--bg)_28%,transparent)] md:hidden">

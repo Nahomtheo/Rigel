@@ -28,6 +28,7 @@ export default function Chat({
   const [loading, setLoading] = useState(true);
 
   const bottomRef = useRef<HTMLDivElement | null>( null );
+  const inputRef = useRef<HTMLInputElement | null>(null);
   const sendingRef = useRef(false);
 
   const fetchMessages = async () => {
@@ -159,7 +160,7 @@ export default function Chat({
 
 
   return (
-    <div className="max-w-3xl mx-auto h-[calc(100dvh-var(--page-top)-4rem)] md:h-[calc(100dvh-var(--page-top))] flex flex-col bg-[#0d0a08] text-stone-100">
+    <div className="max-w-3xl mx-auto h-[calc(100dvh-var(--page-top)-var(--mobile-bottom-nav-space,4rem)-var(--keyboard-inset,0px))] md:h-[calc(100dvh-var(--page-top))] flex flex-col bg-[#0d0a08] text-stone-100">
       {/* messages */}
       <div className="min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-y-contain p-4 sm:p-6 space-y-3">
         {messages.map((m) => {
@@ -199,6 +200,7 @@ export default function Chat({
       {/* input */}
       <div className="border-t border-amber-900/30 bg-[#18130e] p-3 sm:p-4 flex gap-2">
         <input
+          ref={inputRef}
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
@@ -213,6 +215,7 @@ export default function Chat({
 
         <button
           onClick={send}
+          onPointerDown={(event) => event.preventDefault()}
           disabled={!text.trim()}
           className="bg-gradient-to-r from-amber-500 to-amber-600 text-stone-950 font-semibold px-4 sm:px-5 rounded-xl disabled:opacity-50 disabled:cursor-not-allowed"
         >
