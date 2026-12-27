@@ -21,25 +21,66 @@ export default function BottomNavbar() {
 
   useEffect(() => {
     const visualViewport = window.visualViewport;
+    let keyboardWasOpen = false;
+    let keyboardDismissedWhileFocused = false;
+    const isTextEntry = (element: Element | null) => element instanceof HTMLElement && (
+      element.matches('textarea, [contenteditable="true"], input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"])')
+    );
     const updateKeyboardInset = () => {
       const visibleBottom = visualViewport
         ? visualViewport.height + visualViewport.offsetTop
         : window.innerHeight;
       const keyboardInset = Math.max(0, window.innerHeight - visibleBottom);
       document.documentElement.style.setProperty("--keyboard-inset", `${keyboardInset}px`);
-      setKeyboardOpen(window.matchMedia("(max-width: 767px)").matches && keyboardInset > 100);
+      const isMobile = window.matchMedia("(max-width: 767px)").matches;
+      if (!isMobile) {
+        keyboardWasOpen = false;
+        keyboardDismissedWhileFocused = false;
+        setKeyboardOpen(false);
+      } else if (keyboardInset > 100) {
+        keyboardWasOpen = true;
+        keyboardDismissedWhileFocused = false;
+        setKeyboardOpen(true);
+      } else if (keyboardWasOpen) {
+        keyboardWasOpen = false;
+        keyboardDismissedWhileFocused = true;
+        setKeyboardOpen(false);
+      } else if (keyboardDismissedWhileFocused) {
+        setKeyboardOpen(false);
+      } else {
+        setKeyboardOpen(isTextEntry(document.activeElement));
+      }
+    };
+    const handleFocusIn = (event: FocusEvent) => {
+      if (window.matchMedia("(max-width: 767px)").matches && isTextEntry(event.target as Element)) {
+        keyboardDismissedWhileFocused = false;
+        setKeyboardOpen(true);
+      }
+    };
+    const handleFocusOut = () => {
+      requestAnimationFrame(() => {
+        if (!isTextEntry(document.activeElement)) {
+          keyboardWasOpen = false;
+          keyboardDismissedWhileFocused = false;
+          setKeyboardOpen(false);
+        }
+      });
     };
 
     const initialFrame = requestAnimationFrame(updateKeyboardInset);
     visualViewport?.addEventListener("resize", updateKeyboardInset);
     visualViewport?.addEventListener("scroll", updateKeyboardInset);
     window.addEventListener("resize", updateKeyboardInset);
+    document.addEventListener("focusin", handleFocusIn);
+    document.addEventListener("focusout", handleFocusOut);
 
     return () => {
       cancelAnimationFrame(initialFrame);
       visualViewport?.removeEventListener("resize", updateKeyboardInset);
       visualViewport?.removeEventListener("scroll", updateKeyboardInset);
       window.removeEventListener("resize", updateKeyboardInset);
+      document.removeEventListener("focusin", handleFocusIn);
+      document.removeEventListener("focusout", handleFocusOut);
       document.documentElement.style.removeProperty("--keyboard-inset");
       document.documentElement.style.removeProperty("--mobile-bottom-nav-space");
       document.body.style.paddingBottom = "";
