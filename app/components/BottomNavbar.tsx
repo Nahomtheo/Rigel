@@ -21,8 +21,13 @@ export default function BottomNavbar() {
 
   useEffect(() => {
     const visualViewport = window.visualViewport;
+    const virtualKeyboard = (navigator as Navigator & {
+      virtualKeyboard?: EventTarget & { boundingRect?: DOMRect };
+    }).virtualKeyboard;
     let keyboardWasOpen = false;
     let keyboardDismissedWhileFocused = false;
+    let baselineWindowHeight = window.innerHeight;
+    let baselineVisualHeight = visualViewport?.height ?? window.innerHeight;
     const isTextEntry = (element: Element | null) => element instanceof HTMLElement && (
       element.matches('textarea, [contenteditable="true"], input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"])')
     );
@@ -35,16 +40,25 @@ export default function BottomNavbar() {
       setKeyboardOpen(open);
     };
     const updateKeyboardInset = () => {
-      const keyboardInset = visualViewport
-        ? Math.max(0, window.innerHeight - visualViewport.height)
-        : 0;
-      document.documentElement.style.setProperty("--keyboard-inset", `${keyboardInset}px`);
       const isMobile = window.matchMedia("(max-width: 767px)").matches;
+      const activeTextEntry = isTextEntry(document.activeElement);
+      const layoutInset = Math.max(0, baselineWindowHeight - window.innerHeight);
+      const visualInset = visualViewport
+        ? Math.max(0, baselineVisualHeight - visualViewport.height)
+        : 0;
+      const virtualKeyboardInset = virtualKeyboard?.boundingRect?.height ?? 0;
+      const keyboardDetected = Math.max(layoutInset, visualInset, virtualKeyboardInset) > 100;
+      const keyboardInset = layoutInset > 100
+        ? 0
+        : Math.max(visualInset, virtualKeyboardInset);
+
+      document.documentElement.style.setProperty("--keyboard-inset", `${keyboardInset}px`);
+
       if (!isMobile) {
         keyboardWasOpen = false;
         keyboardDismissedWhileFocused = false;
         applyKeyboardState(false);
-      } else if (keyboardInset > 100) {
+      } else if (keyboardDetected && (activeTextEntry || virtualKeyboardInset > 100 || keyboardWasOpen)) {
         keyboardWasOpen = true;
         keyboardDismissedWhileFocused = false;
         applyKeyboardState(true);
@@ -55,7 +69,12 @@ export default function BottomNavbar() {
       } else if (keyboardDismissedWhileFocused) {
         applyKeyboardState(false);
       } else {
-        applyKeyboardState(isTextEntry(document.activeElement));
+        applyKeyboardState(activeTextEntry);
+      }
+
+      if (!activeTextEntry && !keyboardDetected) {
+        baselineWindowHeight = window.innerHeight;
+        baselineVisualHeight = visualViewport?.height ?? window.innerHeight;
       }
     };
     const handleFocusIn = (event: FocusEvent) => {
@@ -66,17 +85,14 @@ export default function BottomNavbar() {
     };
     const handleFocusOut = () => {
       requestAnimationFrame(() => {
-        if (!isTextEntry(document.activeElement)) {
-          keyboardWasOpen = false;
-          keyboardDismissedWhileFocused = false;
-          applyKeyboardState(false);
-        }
+        if (!isTextEntry(document.activeElement)) updateKeyboardInset();
       });
     };
 
     const initialFrame = requestAnimationFrame(updateKeyboardInset);
     visualViewport?.addEventListener("resize", updateKeyboardInset);
     visualViewport?.addEventListener("scroll", updateKeyboardInset);
+    virtualKeyboard?.addEventListener("geometrychange", updateKeyboardInset);
     window.addEventListener("resize", updateKeyboardInset);
     document.addEventListener("focusin", handleFocusIn);
     document.addEventListener("focusout", handleFocusOut);
@@ -85,6 +101,7 @@ export default function BottomNavbar() {
       cancelAnimationFrame(initialFrame);
       visualViewport?.removeEventListener("resize", updateKeyboardInset);
       visualViewport?.removeEventListener("scroll", updateKeyboardInset);
+      virtualKeyboard?.removeEventListener("geometrychange", updateKeyboardInset);
       window.removeEventListener("resize", updateKeyboardInset);
       document.removeEventListener("focusin", handleFocusIn);
       document.removeEventListener("focusout", handleFocusOut);
