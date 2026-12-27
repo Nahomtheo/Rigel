@@ -277,9 +277,9 @@ export default function ChatPage() {
 
       <main className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
         <div className="bg-[#18130e] rounded-xl border border-amber-900/30 shadow-xl overflow-hidden" style={{ height: 'calc(100vh - 140px)' }}>
-          <div className="grid grid-cols-1 md:grid-cols-3 h-full">
+          <div className="grid h-full min-h-0 grid-cols-1 md:grid-cols-3">
             {/* Conversations List */}
-            <div className={`border-r border-amber-900/30 ${selectedConversation ? 'hidden md:block' : 'block'} md:col-span-1 flex flex-col bg-[#18130e]`}>
+            <div className={`min-h-0 border-r border-amber-900/30 ${selectedConversation ? 'hidden md:block' : 'block'} md:col-span-1 flex flex-col bg-[#18130e]`}>
               <div className="p-4 border-b border-amber-900/30">
                 <div className="relative">
                   <Search className="w-4 h-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-stone-500" />
@@ -293,7 +293,7 @@ export default function ChatPage() {
                 </div>
               </div>
               
-              <div className="flex-1 overflow-y-auto">
+              <div className="min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-y-contain">
                 {loading ? (
                   <div className="flex items-center justify-center p-8">
                     <LogoLoader label="Loading..." fullScreen={false} />
@@ -359,7 +359,7 @@ export default function ChatPage() {
             </div>
 
             {/* Chat Area */}
-            <div className={`col-span-1 md:col-span-2 flex flex-col ${!selectedConversation ? 'hidden md:flex' : 'flex'} bg-[#0d0a08]`}>
+            <div className={`col-span-1 flex min-h-0 flex-col md:col-span-2 ${!selectedConversation ? 'hidden md:flex' : 'flex'} bg-[#0d0a08]`}>
               {selectedConversation ? (
                 <>
                   {/* Chat Header */}
@@ -381,7 +381,7 @@ export default function ChatPage() {
                   </div>
 
                   {/* Messages */}
-                  <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-[#0d0a08]">
+                  <div className="min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-y-contain p-4 space-y-4 bg-[#0d0a08]">
                     {messages.map((msg) => {
                       const isOwnMessage = msg.senderId.trim().toLowerCase() === String((session.user as any)?.id || '').trim().toLowerCase();
                       return (

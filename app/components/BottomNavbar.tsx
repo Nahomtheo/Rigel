@@ -12,10 +12,34 @@ import {
 } from "lucide-react";
 import clsx from "clsx";
 import { useSession } from "next-auth/react";
+import { useEffect } from "react";
 
 export default function BottomNavbar() {
   const pathname = usePathname();
   const { data: session } = useSession();
+
+  useEffect(() => {
+    const visualViewport = window.visualViewport;
+    const updateKeyboardInset = () => {
+      const visibleBottom = visualViewport
+        ? visualViewport.height + visualViewport.offsetTop
+        : window.innerHeight;
+      const keyboardInset = Math.max(0, window.innerHeight - visibleBottom);
+      document.documentElement.style.setProperty("--keyboard-inset", `${keyboardInset}px`);
+    };
+
+    updateKeyboardInset();
+    visualViewport?.addEventListener("resize", updateKeyboardInset);
+    visualViewport?.addEventListener("scroll", updateKeyboardInset);
+    window.addEventListener("resize", updateKeyboardInset);
+
+    return () => {
+      visualViewport?.removeEventListener("resize", updateKeyboardInset);
+      visualViewport?.removeEventListener("scroll", updateKeyboardInset);
+      window.removeEventListener("resize", updateKeyboardInset);
+      document.documentElement.style.removeProperty("--keyboard-inset");
+    };
+  }, []);
 
   const navItems = [
     { name: "Home", href: "/", icon: Home },
@@ -27,7 +51,7 @@ export default function BottomNavbar() {
   ];
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-50 border-t border-[var(--line)] bg-[var(--card)]/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl shadow-[0_-8px_28px_color-mix(in_srgb,var(--bg)_28%,transparent)] md:hidden">
+    <nav className="fixed inset-x-0 bottom-[var(--keyboard-inset,0px)] z-50 border-t border-[var(--line)] bg-[var(--card)]/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl shadow-[0_-8px_28px_color-mix(in_srgb,var(--bg)_28%,transparent)] md:hidden">
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[var(--hi)]/55 to-transparent" />
       <div className="flex h-16 items-center justify-around px-2">
         {navItems.map((item) => {

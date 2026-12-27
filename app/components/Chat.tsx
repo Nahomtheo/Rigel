@@ -161,7 +161,7 @@ export default function Chat({
   return (
     <div className="max-w-3xl mx-auto h-[calc(100dvh-var(--page-top)-4rem)] md:h-[calc(100dvh-var(--page-top))] flex flex-col bg-[#0d0a08] text-stone-100">
       {/* messages */}
-      <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-3">
+      <div className="min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-y-contain p-4 sm:p-6 space-y-3">
         {messages.map((m) => {
           const isMine = m.senderId.trim().toLowerCase() === userId.trim().toLowerCase();
 

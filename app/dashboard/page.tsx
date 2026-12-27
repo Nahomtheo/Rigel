@@ -877,7 +877,7 @@ export default function DashboardPage() {
                     </div>
                   </div>
 
-                  <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+                  <div className="min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-y-contain">
                     {conversationsLoading ? (
                       <div className="flex items-center justify-center p-8 text-stone-400">Loading...</div>
                     ) : filteredConversations.length === 0 ? (
@@ -957,7 +957,7 @@ export default function DashboardPage() {
                         </button>
                       </header>
 
-                      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 sm:p-6">
+                      <div className="min-h-0 flex-1 touch-pan-y space-y-4 overflow-y-auto overscroll-y-contain p-4 sm:p-6">
                         {messages.map((msg) => {
                           const isOwnMessage = msg.senderId.trim().toLowerCase() === String((session.user as any)?.id || '').trim().toLowerCase();
                           return (
