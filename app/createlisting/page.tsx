@@ -16,6 +16,7 @@ import {
   Building2,
   ShoppingBag,
   KeyRound,
+  ChevronDown,
 } from 'lucide-react';
 import Image from 'next/image';
 import LogoLoader from '../components/LogoLoader';
@@ -297,6 +298,29 @@ const categoryConfig = {
   },
 };
 
+const categoryImages: Record<keyof typeof categoryConfig, string> = {
+  car: '/images/car.webp',
+  rental: '/images/car.webp',
+  housing: '/images/house.webp',
+  clothes: '/images/clothe.webp',
+  cosmetics: '/images/cosmotics.webp',
+  electronics: '/images/electronics.webp',
+  household: '/images/household.webp',
+  shoes: '/images/shoes.webp',
+  perfumes: '/images/perfume.webp',
+  furniture: '/images/furniture.webp',
+  jewelry: '/images/jewlery.webp',
+  accessories: '/images/accessories.webp',
+  bags: '/images/bags.webp',
+  sports: '/images/sports.webp',
+  toys: '/images/toys.webp',
+  books: '/images/books.webp',
+  tools: '/images/household.webp',
+  beauty: '/images/cosmotics.webp',
+  health: '/images/cosmotics.webp',
+  other: '/images/accessories.webp',
+};
+
 const ethiopianRegions = [
   'Addis Ababa',
   'Oromia',
@@ -517,33 +541,61 @@ export default function CreateListingPage() {
           {/* Category Selection */}
           <div className="bg-[#18130e] rounded-xl border border-amber-900/30 p-6 shadow-xl">
             <h2 className="text-xl font-semibold text-amber-100 mb-4">Category</h2>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              {Object.entries(categoryConfig).map(([key, config]) => {
-                const Icon = config.icon;
-                const isSelected = formData.category === key;
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => handleCategoryChange(key)}
-                    className={`p-4 rounded-xl border transition-all ${
-                      isSelected
-                        ? 'border-amber-500/80 bg-amber-500/15 shadow-md shadow-amber-950/20'
-                        : 'border-amber-900/20 bg-[#211a14] hover:border-amber-800/40 hover:bg-[#282018]'
-                    }`}
-                  >
-                    <Icon className={`w-8 h-8 mx-auto mb-2 ${
-                      isSelected ? 'text-amber-400' : 'text-stone-400'
-                    }`} />
-                    <span className={`text-sm font-semibold block ${
-                      isSelected ? 'text-amber-200' : 'text-stone-300'
-                    }`}>
-                      {config.label}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+            <details className="group relative">
+              <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 rounded-xl border border-amber-900/30 bg-[#211a14] px-3 py-2.5 transition-colors hover:border-amber-700/50 focus:outline-none focus:ring-2 focus:ring-amber-500 [&::-webkit-details-marker]:hidden">
+                {formData.category ? (
+                  <Image
+                    src={categoryImages[formData.category as keyof typeof categoryConfig]}
+                    alt=""
+                    width={44}
+                    height={44}
+                    className="h-11 w-11 rounded-lg object-cover"
+                  />
+                ) : (
+                  <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-[#18130e] text-amber-400">
+                    <Tag className="h-5 w-5" />
+                  </span>
+                )}
+                <span className="flex-1 text-left text-sm font-medium text-stone-100">
+                  {formData.category
+                    ? categoryConfig[formData.category as keyof typeof categoryConfig].label
+                    : 'Choose a category'}
+                </span>
+                <ChevronDown className="h-5 w-5 text-amber-300 transition-transform group-open:rotate-180" />
+              </summary>
+
+              <div className="absolute left-0 right-0 z-30 mt-2 grid max-h-80 grid-cols-2 gap-2 overflow-y-auto rounded-xl border border-amber-900/40 bg-[#18130e] p-3 shadow-2xl sm:grid-cols-3">
+                {Object.entries(categoryConfig).map(([key, config]) => {
+                  const categoryKey = key as keyof typeof categoryConfig;
+                  const isSelected = formData.category === key;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={(event) => {
+                        handleCategoryChange(key);
+                        const dropdown = event.currentTarget.closest('details');
+                        if (dropdown) dropdown.open = false;
+                      }}
+                      className={`flex min-w-0 items-center gap-2 rounded-lg border p-2 text-left transition-colors ${
+                        isSelected
+                          ? 'border-amber-500/70 bg-amber-500/15 text-amber-100'
+                          : 'border-amber-900/20 bg-[#211a14] text-stone-300 hover:border-amber-700/50 hover:bg-[#282018]'
+                      }`}
+                    >
+                      <Image
+                        src={categoryImages[categoryKey]}
+                        alt=""
+                        width={40}
+                        height={40}
+                        className="h-10 w-10 shrink-0 rounded-md object-cover"
+                      />
+                      <span className="truncate text-xs font-medium sm:text-sm">{config.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </details>
 
             {formData.category && (
               <div className="mt-6">

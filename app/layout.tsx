@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { Bricolage_Grotesque, Figtree } from "next/font/google";
 import "./globals.css";
@@ -42,6 +42,10 @@ export const metadata: Metadata = {
     description: "Discover and list vehicles, rentals, homes, electronics, clothing and more across Ethiopia.",
   },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 } },
+};
+
+export const viewport: Viewport = {
+  interactiveWidget: "resizes-content",
 };
 
 const marketplaceSchema = {

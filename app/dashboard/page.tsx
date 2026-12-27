@@ -26,7 +26,7 @@ import {
   Eye,
   Heart,
   ShoppingBag,
-  TrendingUp
+  TrendingUp,
 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -861,176 +861,149 @@ export default function DashboardPage() {
 
             {/* Messages Tab */}
             {activeTab === 'messages' && (
-              <div className="bg-[#18130e] border border-amber-900/30 rounded-xl shadow-xl overflow-hidden">
-                <div className="grid grid-cols-1 md:grid-cols-3 h-[600px]">
-                  {/* Conversations List */}
-                  <div className={`border-r border-amber-900/30 ${selectedConversation ? 'hidden md:block' : 'block'} md:col-span-1 bg-[#18130e]`}>
-                    <div className="p-4 border-b border-amber-900/30">
-                      <h2 className="text-lg font-semibold text-amber-100 mb-3">Messages</h2>
-                      <div className="relative">
-                        <Search className="w-4 h-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-stone-500" />
-                        <input
-                          type="text"
-                          placeholder="Search messages..."
-                          value={searchQuery}
-                          onChange={(e) => setSearchQuery(e.target.value)}
-                          className="w-full pl-9 pr-4 py-2 bg-[#211a14] border border-amber-900/30 rounded-lg text-sm text-stone-100 placeholder:text-stone-500 focus:outline-none focus:ring-2 focus:ring-amber-500"
-                        />
-                      </div>
-                    </div>
-                    
-                    <div className="overflow-y-auto h-[calc(100%-80px)]">
-                      {conversationsLoading ? (
-                        <div className="flex items-center justify-center p-8">
-                          <div className="text-stone-400">Loading...</div>
-                        </div>
-                      ) : filteredConversations.length === 0 ? (
-                        <div className="flex items-center justify-center p-8">
-                          <div className="text-center text-stone-400">
-                            <MessageSquare className="w-12 h-12 mx-auto mb-2 text-stone-600" />
-                            <p className="text-stone-300">No messages yet</p>
-                          </div>
-                        </div>
-                      ) : (
-                        filteredConversations.map((conversation) => {
-                          const otherUser = getOtherUser(conversation);
-                          const unread = conversation.unreadCounts?.[(session.user as any)?.id || ''] || 0;
-                          const isSelected = selectedConversation?._id === conversation._id;
-                          
-                          return (
-                            <div
-                              key={conversation._id}
-                              onClick={() => setSelectedConversation(conversation)}
-                              className={`p-4 border-b border-amber-900/20 cursor-pointer transition-colors ${
-                                isSelected ? 'bg-amber-500/15 border-l-4 border-l-amber-500' : 'hover:bg-[#211a14]'
-                              }`}
-                            >
-                              <div className="flex items-start space-x-3">
-                                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-amber-600 to-amber-800 flex items-center justify-center text-amber-50 font-semibold flex-shrink-0 border border-amber-500/30">
-                                  {otherUser?.name?.charAt(0) || 'U'}
-                                </div>
-                                <div className="flex-1 min-w-0">
-                                  <div className="flex justify-between items-start">
-                                    <p className="font-medium text-amber-100 truncate">
-                                      {otherUser?.name || 'Unknown User'}
-                                    </p>
-                                    {conversation.lastMessageAt && (
-                                      <span className="text-xs text-stone-500 flex-shrink-0 ml-2">
-                                        {formatMessageDate(conversation.lastMessageAt)}
-                                      </span>
-                                    )}
-                                  </div>
-                                  {conversation.listingId && (
-                                    <p className="text-xs text-amber-400 truncate mt-0.5">
-                                      Re: {conversation.listingId.title}
-                                    </p>
-                                  )}
-                                  <p className="text-sm text-stone-400 truncate mt-0.5">
-                                    {conversation.lastMessage || 'No messages yet'}
-                                  </p>
-                                </div>
-                                {unread > 0 && (
-                                  <div className="bg-amber-500 text-stone-950 font-bold text-xs min-w-5 h-5 rounded-full flex items-center justify-center px-1.5 flex-shrink-0">
-                                    {unread}
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-                          );
-                        })
-                      )}
+              <div className="rounded-xl border border-amber-900/30 bg-[#18130e] shadow-xl">
+                <div className="flex h-[min(72vh,720px)] min-h-[420px] flex-col">
+                  <div className="shrink-0 border-b border-amber-900/30 p-4">
+                    <h2 className="mb-3 text-lg font-semibold text-amber-100">Messages</h2>
+                    <div className="relative">
+                      <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-500" />
+                      <input
+                        type="text"
+                        placeholder="Search messages..."
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        className="w-full rounded-lg border border-amber-900/30 bg-[#211a14] py-2 pl-9 pr-4 text-sm text-stone-100 placeholder:text-stone-500 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                      />
                     </div>
                   </div>
 
-                  {/* Chat Area */}
-                  <div className={`col-span-1 md:col-span-2 flex flex-col ${!selectedConversation ? 'hidden md:flex' : 'flex'} bg-[#0d0a08]`}>
-                    {selectedConversation ? (
-                      <>
-                        {/* Chat Header */}
-                        <div className="p-4 border-b border-amber-900/30 flex items-center space-x-3 bg-[#18130e]">
-                          <button
-                            onClick={() => setSelectedConversation(null)}
-                            className="md:hidden p-2 text-stone-400 hover:text-amber-200"
-                          >
-                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                            </svg>
-                          </button>
-                          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-amber-600 to-amber-800 flex items-center justify-center text-amber-50 font-semibold border border-amber-500/30">
-                            {getOtherUser(selectedConversation)?.name?.charAt(0) || 'U'}
-                          </div>
-                          <div className="flex-1">
-                            <p className="font-medium text-amber-100">
-                              {getOtherUser(selectedConversation)?.name || 'Unknown User'}
-                            </p>
-                            {selectedConversation.listingId && (
-                              <p className="text-xs text-amber-400">
-                                Regarding: {selectedConversation.listingId.title}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* Messages */}
-                        <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-[#0d0a08]">
-                          {messages.map((msg) => {
-                            const isOwnMessage = msg.senderId.trim().toLowerCase() === String((session.user as any)?.id || '').trim().toLowerCase();
-                            return (
-                              <div
-                                key={msg._id}
-                                className={`flex ${isOwnMessage ? 'justify-end' : 'justify-start'}`}
-                              >
-                                <div
-                                  className={`max-w-[70%] px-4 py-2 rounded-xl shadow-md ${
-                                    isOwnMessage
-                                      ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-stone-950 font-medium'
-                                      : 'bg-[#18130e] text-stone-100 border border-amber-900/30'
-                                  }`}
-                                >
-                                  <p className="text-sm">{msg.text}</p>
-                                  <p className={`text-xs mt-1 ${isOwnMessage ? 'text-stone-900/80 font-normal' : 'text-stone-400'}`}>
-                                    {formatTime(msg.createdAt)}
-                                  </p>
-                                </div>
-                              </div>
-                            );
-                          })}
-                          <div ref={messagesEndRef} />
-                        </div>
-
-                        {/* Input Area */}
-                        <div className="p-4 border-t border-amber-900/30 bg-[#18130e]">
-                          <div className="flex space-x-2">
-                            <input
-                              type="text"
-                              value={newMessage}
-                              onChange={(e) => setNewMessage(e.target.value)}
-                              onKeyPress={(e) => e.key === 'Enter' && sendMessage()}
-                              placeholder="Type a message..."
-                              className="flex-1 px-4 py-2 bg-[#211a14] border border-amber-900/30 rounded-lg text-stone-100 placeholder:text-stone-500 focus:outline-none focus:ring-2 focus:ring-amber-500"
-                            />
-                            <button
-                              onClick={sendMessage}
-                              disabled={!newMessage.trim()}
-                              className="px-5 py-2 bg-gradient-to-r from-amber-500 to-amber-600 text-stone-950 font-bold rounded-lg hover:from-amber-400 hover:to-amber-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-1 shadow-md shadow-amber-950/40"
-                            >
-                              <Send className="w-4 h-4" />
-                              <span>Send</span>
-                            </button>
-                          </div>
-                        </div>
-                      </>
-                    ) : (
-                      <div className="flex-1 flex items-center justify-center bg-[#0d0a08]">
+                  <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+                    {conversationsLoading ? (
+                      <div className="flex items-center justify-center p-8 text-stone-400">Loading...</div>
+                    ) : filteredConversations.length === 0 ? (
+                      <div className="flex items-center justify-center p-8">
                         <div className="text-center text-stone-400">
-                          <MessageSquare className="w-16 h-16 mx-auto mb-4 text-stone-600" />
-                          <p className="text-lg font-medium text-amber-100">Select a conversation</p>
-                          <p className="text-sm mt-1 text-stone-400">Choose a message thread to start chatting</p>
+                          <MessageSquare className="mx-auto mb-2 h-12 w-12 text-stone-600" />
+                          <p className="text-stone-300">No messages yet</p>
                         </div>
                       </div>
+                    ) : (
+                      filteredConversations.map((conversation) => {
+                        const otherUser = getOtherUser(conversation);
+                        const unread = conversation.unreadCounts?.[(session.user as any)?.id || ''] || 0;
+
+                        return (
+                          <button
+                            key={conversation._id}
+                            type="button"
+                            onClick={() => setSelectedConversation(conversation)}
+                            className="flex w-full items-start gap-3 border-b border-amber-900/20 p-4 text-left transition-colors hover:bg-[#211a14] focus-visible:bg-[#211a14] focus-visible:outline-none"
+                          >
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-amber-500/30 bg-gradient-to-br from-amber-600 to-amber-800 font-semibold text-amber-50">
+                              {otherUser?.name?.charAt(0) || 'U'}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-start justify-between gap-2">
+                                <p className="truncate font-medium text-amber-100">{otherUser?.name || 'Unknown User'}</p>
+                                {conversation.lastMessageAt && (
+                                  <span className="shrink-0 text-xs text-stone-500">{formatMessageDate(conversation.lastMessageAt)}</span>
+                                )}
+                              </div>
+                              {conversation.listingId && (
+                                <p className="mt-0.5 truncate text-xs text-amber-400">Re: {conversation.listingId.title}</p>
+                              )}
+                              <p className="mt-0.5 truncate text-sm text-stone-400">{conversation.lastMessage || 'No messages yet'}</p>
+                            </div>
+                            {unread > 0 && (
+                              <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-amber-500 px-1.5 text-xs font-bold text-stone-950">{unread}</span>
+                            )}
+                          </button>
+                        );
+                      })
                     )}
                   </div>
                 </div>
+
+                {selectedConversation && (
+                  <div
+                    className="fixed inset-0 z-[100] flex items-center justify-center bg-black/55 p-2 backdrop-blur-md sm:p-5"
+                    onMouseDown={(event) => {
+                      if (event.target === event.currentTarget) setSelectedConversation(null);
+                    }}
+                  >
+                    <section
+                      role="dialog"
+                      aria-modal="true"
+                      aria-label={`Chat with ${getOtherUser(selectedConversation)?.name || 'user'}`}
+                      className="flex h-[min(88dvh,760px)] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-amber-900/40 bg-[#0d0a08] shadow-2xl shadow-black/60"
+                    >
+                      <header className="flex shrink-0 items-center gap-3 border-b border-amber-900/30 bg-[#18130e] p-4">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-amber-500/30 bg-gradient-to-br from-amber-600 to-amber-800 font-semibold text-amber-50">
+                          {getOtherUser(selectedConversation)?.name?.charAt(0) || 'U'}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-medium text-amber-100">{getOtherUser(selectedConversation)?.name || 'Unknown User'}</p>
+                          {selectedConversation.listingId && (
+                            <p className="truncate text-xs text-amber-400">Regarding: {selectedConversation.listingId.title}</p>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedConversation(null)}
+                          aria-label="Close chat"
+                          className="rounded-lg p-2 text-stone-400 transition-colors hover:bg-[#211a14] hover:text-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+                        >
+                          <X className="h-5 w-5" />
+                        </button>
+                      </header>
+
+                      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 sm:p-6">
+                        {messages.map((msg) => {
+                          const isOwnMessage = msg.senderId.trim().toLowerCase() === String((session.user as any)?.id || '').trim().toLowerCase();
+                          return (
+                            <div key={msg._id} className={`flex ${isOwnMessage ? 'justify-end' : 'justify-start'}`}>
+                              <div className={`max-w-[85%] break-words rounded-xl px-4 py-2 shadow-md sm:max-w-[70%] ${
+                                isOwnMessage
+                                  ? 'bg-gradient-to-r from-amber-500 to-amber-600 font-medium text-stone-950'
+                                  : 'border border-amber-900/30 bg-[#18130e] text-stone-100'
+                              }`}>
+                                <p className="text-sm">{msg.text}</p>
+                                <p className={`mt-1 text-xs ${isOwnMessage ? 'font-normal text-stone-900/80' : 'text-stone-400'}`}>{formatTime(msg.createdAt)}</p>
+                              </div>
+                            </div>
+                          );
+                        })}
+                        <div ref={messagesEndRef} />
+                      </div>
+
+                      <div className="shrink-0 border-t border-amber-900/30 bg-[#18130e] p-3 sm:p-4">
+                        <div className="flex gap-2">
+                          <input
+                            type="text"
+                            value={newMessage}
+                            onChange={(e) => setNewMessage(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' && !e.shiftKey) {
+                                e.preventDefault();
+                                sendMessage();
+                              }
+                            }}
+                            placeholder="Type a message..."
+                            className="min-w-0 flex-1 rounded-lg border border-amber-900/30 bg-[#211a14] px-4 py-2 text-stone-100 placeholder:text-stone-500 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                          />
+                          <button
+                            onClick={sendMessage}
+                            disabled={!newMessage.trim()}
+                            className="flex items-center gap-2 rounded-lg bg-gradient-to-r from-amber-500 to-amber-600 px-4 py-2 font-bold text-stone-950 shadow-md shadow-amber-950/40 transition-colors hover:from-amber-400 hover:to-amber-500 disabled:cursor-not-allowed disabled:opacity-50 sm:px-5"
+                          >
+                            <Send className="h-4 w-4" />
+                            <span>Send</span>
+                          </button>
+                        </div>
+                      </div>
+                    </section>
+                  </div>
+                )}
               </div>
             )}
 

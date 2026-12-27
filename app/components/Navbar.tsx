@@ -82,6 +82,15 @@ export default function Navbar() {
                   My Listings
                 </Link>
               )}
+
+              {session && (
+                <Link
+                  href="/dashboard"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[var(--ink)] hover:text-[var(--main)] hover:bg-white/5 transition text-sm font-medium whitespace-nowrap shrink-0"
+                >
+                  Dashboard
+                </Link>
+              )}
             </div>
           </nav>
 
@@ -148,6 +157,16 @@ export default function Navbar() {
                 className="block py-2.5 px-4 rounded-xl text-[var(--ink)] hover:bg-[var(--main)]/20 hover:text-[var(--main)]"
               >
                 My Listings
+              </Link>
+            )}
+
+            {session && (
+              <Link
+                onClick={() => setOpen(false)}
+                href="/dashboard"
+                className="block py-2.5 px-4 rounded-xl text-[var(--ink)] hover:bg-[var(--main)]/20 hover:text-[var(--main)]"
+              >
+                Dashboard
               </Link>
             )}
 

@@ -1,13 +1,16 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Trash2 } from "lucide-react";
 
 export default function DeleteListing({
   id,
   ownerId,
+  iconOnly = false,
 }: {
   id: string;
   ownerId: string;
+  iconOnly?: boolean;
 }) {
   const [isDeleting, setIsDeleting] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
@@ -37,12 +40,20 @@ export default function DeleteListing({
       <button
         onClick={() => setShowConfirm(true)}
         disabled={isDeleting}
-        className="flex items-center gap-2 text-red-400 hover:text-red-300 font-medium px-4 py-2 rounded-lg hover:bg-red-500/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed w-full"
+        aria-label={iconOnly ? "Delete listing" : undefined}
+        title={iconOnly ? "Delete listing" : undefined}
+        className={iconOnly
+          ? "inline-flex h-9 w-9 items-center justify-center rounded-lg border border-red-500/25 bg-red-950/30 text-red-400 transition-colors hover:border-red-500/60 hover:bg-red-500/15 hover:text-red-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 disabled:cursor-not-allowed disabled:opacity-50"
+          : "flex w-full items-center gap-2 rounded-lg px-4 py-2 font-medium text-red-400 transition-colors hover:bg-red-500/10 hover:text-red-300 disabled:cursor-not-allowed disabled:opacity-50"}
       >
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-        </svg>
-        Delete
+        {iconOnly ? (
+          <Trash2 className="h-4 w-4" />
+        ) : (
+          <>
+            <Trash2 className="h-4 w-4" />
+            Delete
+          </>
+        )}
       </button>
 
       {/* Confirmation Modal */}

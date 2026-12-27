@@ -3,27 +3,27 @@ import ListingCard from "./ListingCard";
 import ListingActionMenu from "./ListingActionMenu";
 import ListingAvailabilityControl from "./ListingAvailabilityControl";
 import Link from "next/link";
+import { connectDB } from "@/lib/db";
+import Listing from "@/models/Listing";
+import mongoose from "mongoose";
 
 export default async function UserListing({
   ownerId,
 }: {
   ownerId: string;
 }) {
-  const query = new URLSearchParams({
-    ownerId,
-  }).toString();
-
-  const resp = await fetch(
-    `${process.env.NEXTAUTH_URL}/api/listing/my?${query}`,
-    {
-      method: "GET",
-      cache: "no-store",
-    }
-  );
-
-  const listingData = await resp.json();
-
-  console.log(listingData);
+  let listingData: any[] = [];
+  if (mongoose.Types.ObjectId.isValid(ownerId)) {
+    await connectDB();
+    const listings = await Listing.find({ owner: ownerId })
+      .select("title price discountedPrice category subcategory isElectric isFeatured availability location images createdAt owner status")
+      .sort({ createdAt: -1 })
+      .limit(100)
+      .populate("owner", "name brandName profileImage")
+      .lean();
+    // Convert ObjectIds and Dates before passing listing props to client components.
+    listingData = JSON.parse(JSON.stringify(listings));
+  }
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-[var(--page-top)] pb-10">
@@ -251,7 +251,6 @@ export default async function UserListing({
 
                 <ListingActionMenu
                   id={item._id}
-                  availability={item.availability}
                   ownerId={
                     typeof item.owner === "object"
                       ? item.owner._id
