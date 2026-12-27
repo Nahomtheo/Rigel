@@ -55,9 +55,10 @@ export default function Notification() {
 
         <div className="space-y-4">
           {data.map((conversation) => (
-            <div
+            <Link
               key={conversation._id}
-              className="glass p-5 transition-all hover:border-[var(--main)]/40"
+              href={`/chat/${conversation._id}`}
+              className="glass block cursor-pointer p-5 transition-all hover:border-[var(--main)]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--main)]"
             >
               <div className="flex items-start justify-between gap-4">
                 <div>
@@ -92,21 +93,12 @@ export default function Notification() {
                 </p>
               </div>
 
-              <div className="mt-4 flex items-center justify-between gap-3">
-                <p className="text-xs text-[var(--soft)]">
-                  {new Date(
-                    conversation.lastMessageAt || conversation.updatedAt || Date.now()
-                  ).toLocaleString()}
-                </p>
-
-                <Link
-                  href={`/chat/${conversation._id}`}
-                  className="px-4 py-2 rounded-full bg-[var(--main)] text-[var(--on)] font-semibold text-sm hover:brightness-110 transition-all"
-                >
-                  Open Chat
-                </Link>
-              </div>
-            </div>
+              <p className="mt-4 text-xs text-[var(--soft)]">
+                {new Date(
+                  conversation.lastMessageAt || conversation.updatedAt || Date.now()
+                ).toLocaleString()}
+              </p>
+            </Link>
           ))}
         </div>
       </div>

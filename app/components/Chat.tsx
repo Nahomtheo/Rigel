@@ -160,7 +160,7 @@ export default function Chat({
 
 
   return (
-    <div className="max-w-3xl mx-auto h-[calc(100dvh-var(--page-top)-var(--mobile-bottom-nav-space,4rem)-var(--keyboard-inset,0px))] md:h-[calc(100dvh-var(--page-top))] flex flex-col bg-[#0d0a08] text-stone-100">
+    <div className="max-w-3xl mx-auto h-[calc(100dvh_-_var(--page-top)_-_var(--mobile-bottom-nav-space)_-_var(--keyboard-inset))] md:h-[calc(100dvh-var(--page-top))] flex flex-col bg-[#0d0a08] text-stone-100">
       {/* messages */}
       <div className="min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-y-contain p-4 sm:p-6 space-y-3">
         {messages.map((m) => {

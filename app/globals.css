@@ -16,6 +16,8 @@
     --hi: #f7c873;
     --font-bricolage: var(--font-bricolage-grotesque);
     --page-top: 4.5rem;
+    --mobile-bottom-nav-space: calc(4rem + env(safe-area-inset-bottom));
+    --keyboard-inset: 0px;
     color-scheme: dark;
   }
 

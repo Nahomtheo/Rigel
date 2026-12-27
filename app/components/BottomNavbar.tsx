@@ -17,43 +17,29 @@ import { useEffect, useState } from "react";
 export default function BottomNavbar() {
   const pathname = usePathname();
   const { data: session } = useSession();
-  const [textEntryFocused, setTextEntryFocused] = useState(false);
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
 
   useEffect(() => {
     const visualViewport = window.visualViewport;
-    const isTextEntry = (element: Element | null) => element instanceof HTMLElement && (
-      element.matches('textarea, [contenteditable="true"], input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"])')
-    );
     const updateKeyboardInset = () => {
       const visibleBottom = visualViewport
         ? visualViewport.height + visualViewport.offsetTop
         : window.innerHeight;
       const keyboardInset = Math.max(0, window.innerHeight - visibleBottom);
       document.documentElement.style.setProperty("--keyboard-inset", `${keyboardInset}px`);
+      setKeyboardOpen(window.matchMedia("(max-width: 767px)").matches && keyboardInset > 100);
     };
-    const updateFocusState = () => {
-      setTextEntryFocused(
-        window.matchMedia("(max-width: 767px)").matches && isTextEntry(document.activeElement)
-      );
-    };
-    const handleFocusOut = () => requestAnimationFrame(updateFocusState);
 
-    updateKeyboardInset();
-    updateFocusState();
+    const initialFrame = requestAnimationFrame(updateKeyboardInset);
     visualViewport?.addEventListener("resize", updateKeyboardInset);
     visualViewport?.addEventListener("scroll", updateKeyboardInset);
     window.addEventListener("resize", updateKeyboardInset);
-    window.addEventListener("resize", updateFocusState);
-    document.addEventListener("focusin", updateFocusState);
-    document.addEventListener("focusout", handleFocusOut);
 
     return () => {
+      cancelAnimationFrame(initialFrame);
       visualViewport?.removeEventListener("resize", updateKeyboardInset);
       visualViewport?.removeEventListener("scroll", updateKeyboardInset);
       window.removeEventListener("resize", updateKeyboardInset);
-      window.removeEventListener("resize", updateFocusState);
-      document.removeEventListener("focusin", updateFocusState);
-      document.removeEventListener("focusout", handleFocusOut);
       document.documentElement.style.removeProperty("--keyboard-inset");
       document.documentElement.style.removeProperty("--mobile-bottom-nav-space");
       document.body.style.paddingBottom = "";
@@ -63,10 +49,10 @@ export default function BottomNavbar() {
   useEffect(() => {
     document.documentElement.style.setProperty(
       "--mobile-bottom-nav-space",
-      textEntryFocused ? "0px" : "4rem"
+      keyboardOpen ? "0px" : "calc(4rem + env(safe-area-inset-bottom))"
     );
-    document.body.style.paddingBottom = textEntryFocused ? "0px" : "";
-  }, [textEntryFocused]);
+    document.body.style.paddingBottom = keyboardOpen ? "0px" : "";
+  }, [keyboardOpen]);
 
   const navItems = [
     { name: "Home", href: "/", icon: Home },
@@ -77,10 +63,10 @@ export default function BottomNavbar() {
     { name: "Profile", href: "/dashboard", icon: User, authRequired: true },
   ];
 
-  if (textEntryFocused) return null;
+  if (keyboardOpen) return null;
 
   return (
-    <nav className="fixed inset-x-0 bottom-[var(--keyboard-inset,0px)] z-50 border-t border-[var(--line)] bg-[var(--card)]/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl shadow-[0_-8px_28px_color-mix(in_srgb,var(--bg)_28%,transparent)] md:hidden">
+    <nav className="fixed inset-x-0 bottom-0 z-50 border-t border-[var(--line)] bg-[var(--card)]/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl shadow-[0_-8px_28px_color-mix(in_srgb,var(--bg)_28%,transparent)] md:hidden">
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[var(--hi)]/55 to-transparent" />
       <div className="flex h-16 items-center justify-around px-2">
         {navItems.map((item) => {

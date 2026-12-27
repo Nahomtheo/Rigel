@@ -45,7 +45,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  interactiveWidget: "resizes-content",
+  interactiveWidget: "resizes-visual",
 };
 
 const marketplaceSchema = {
@@ -88,7 +88,7 @@ export default function RootLayout({
       className={`${figtree.variable} ${bricolageGrotesque.variable} h-full antialiased scroll-smooth`}
       suppressHydrationWarning
     >
-      <body className="min-h-full flex flex-col bg-transparent text-[var(--ink)] pb-16 md:pb-0 selection:bg-[var(--main)]/30 selection:text-[var(--on)]">
+      <body className="min-h-full flex flex-col bg-transparent text-[var(--ink)] pb-[var(--mobile-bottom-nav-space)] md:pb-0 selection:bg-[var(--main)]/30 selection:text-[var(--on)]">
         <Provider>
           <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(marketplaceSchema) }} />
           {/* Header Navigation */}
