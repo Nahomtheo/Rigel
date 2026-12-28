@@ -545,7 +545,7 @@ export default function Searching({
                         ? 'border-[#C9A227] ring-2 ring-[#C9A227]/60 shadow-lg shadow-[#C9A227]/25 scale-105'
                         : 'border-neutral-800/80 hover:border-[#C9A227]/50 group-hover:-translate-y-0.5'
                     }`}>
-                    <Image src={category.image} alt={`${category.name} category`} fill sizes="48px" unoptimized className="object-cover" />
+                    <Image src={category.image} alt={`${category.name} category`} fill sizes="48px" className="object-cover" />
                     </span>
                     <span className={`text-[10px] leading-tight w-full truncate transition-colors ${
                       isSelected

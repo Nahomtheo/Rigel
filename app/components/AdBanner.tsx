@@ -59,6 +59,7 @@ export default function AdBanner() {
               src={ad.image}
               alt={ad.title}
               fill
+              sizes="(max-width: 640px) 85vw, (max-width: 1024px) 420px, 540px"
               className="object-cover group-hover:scale-[1.02] transition-transform duration-500"
             />
             <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-white text-[10px] font-bold uppercase tracking-wider">

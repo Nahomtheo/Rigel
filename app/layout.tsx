@@ -6,7 +6,9 @@ import Provider from "./provider";
 
 import Navbar from "./components/Navbar";
 import BottomNavbar from "./components/BottomNavbar";
-import AiChatWidget from "./components/AiChatWidget";
+import dynamic from "next/dynamic";
+
+const AiChatWidget = dynamic(() => import("./components/AiChatWidget"));
 
 const figtree = Figtree({
   variable: "--font-figtree",

@@ -24,7 +24,7 @@ interface ListingCardProps {
     region: string;
     subcity?: string;
   };
-  images: any[];
+  images: Array<string | { url: string; publicId?: string }>;
   viewMode?: 'grid' | 'list';
   createdAt: string;
   ownerName?: string;
@@ -57,11 +57,11 @@ const categoryIcons = {
 
 const childVariants = {
   hidden: { opacity: 0, y: 15 },
-  show: { 
-    opacity: 1, 
-    y: 0, 
-    transition: { type: 'spring', stiffness: 100, damping: 15 } 
-  }
+  show: {
+    opacity: 1,
+    y: 0,
+    transition: { type: 'spring' as const, stiffness: 100, damping: 15 },
+  },
 };
 
 export default function ListingCard({
@@ -151,7 +151,11 @@ export default function ListingCard({
         }`}
       >
         <div className="absolute inset-0 w-full h-full" >
-          <ListingSlider images={images} />
+          <ListingSlider
+            images={images}
+            sizes={isListView ? "(max-width: 640px) 100vw, 256px" : "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1536px) 33vw, 25vw"}
+            priority={Boolean(isFeatured)}
+          />
         </div>
         
         <div className="absolute top-3 left-3 right-3 flex justify-between items-start z-30 leading-normal">
@@ -217,7 +221,7 @@ export default function ListingCard({
           isListView ? 'rounded-b-xl sm:rounded-bl-none sm:rounded-r-xl' : 'rounded-b-xl'
         }`}
       >
-        <motion.div variants={childVariants as any} className="mb-2">
+        <motion.div variants={childVariants} className="mb-2">
           <div className="flex items-start justify-between gap-4">
             <h3 className="font-bold text-[var(--ink)] line-clamp-2 group-hover:text-[var(--main)] transition-colors text-base md:text-lg tracking-tight flex-1">
               {title}
@@ -231,7 +235,7 @@ export default function ListingCard({
         </motion.div>
 
         <div className="mt-auto space-y-3.5">
-          <motion.div variants={childVariants as any} className="flex items-baseline justify-between gap-3">
+          <motion.div variants={childVariants} className="flex items-baseline justify-between gap-3">
             <div className="flex flex-wrap items-baseline gap-x-2 text-xl md:text-2xl font-black tracking-tight">
               {hasDiscount && <span className="text-sm font-semibold text-[var(--soft)] line-through">{price.toLocaleString()} ETB</span>}
               <span className="text-[var(--hi)]">{(hasDiscount ? discountedPrice : price)?.toLocaleString()} <span className="text-[10px] font-bold text-[var(--soft)] uppercase tracking-wider">ETB</span></span>
@@ -239,7 +243,7 @@ export default function ListingCard({
             <span className="whitespace-nowrap text-[11px] font-medium text-[var(--soft)]">{formatDate(createdAt)}</span>
           </motion.div>
 
-          <motion.div variants={childVariants as any} className="pt-2 border-t border-[var(--line)] flex items-center justify-between gap-3">
+          <motion.div variants={childVariants} className="pt-2 border-t border-[var(--line)] flex items-center justify-between gap-3">
             <div className="flex min-w-0 items-center text-xs font-medium text-[var(--soft)]">
               <MapPin className="w-3.5 h-3.5 mr-1 text-[var(--soft)] flex-shrink-0" />
               <span className="truncate">{getLocationString()}</span>

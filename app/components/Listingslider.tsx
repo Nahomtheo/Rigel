@@ -6,8 +6,14 @@ import Image from "next/image";
 
 type ImageType = {
   url: string;
-  publicId: string;
+  publicId?: string;
 };
+
+interface ListingSliderProps {
+  images: ImageType[];
+  sizes?: string;
+  priority?: boolean;
+}
 
 const slideVariants = {
   enter: (direction: number) => ({
@@ -25,7 +31,11 @@ const slideVariants = {
   })
 };
 
-export default function ListingSlider({ images }: { images: ImageType[] }) {
+export default function ListingSlider({
+  images,
+  sizes = "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1536px) 33vw, 25vw",
+  priority = false,
+}: ListingSliderProps) {
   const [[page, direction], setPage] = useState([0, 0]);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
   
@@ -67,7 +77,7 @@ export default function ListingSlider({ images }: { images: ImageType[] }) {
   const file = images[current];
   const isVideo = /\.(mp4|webm|ogg)$/i.test(file.url);
 
-  const handleDragEnd = (_: any, info: { offset: { x: number }, velocity: { x: number } }) => {
+  const handleDragEnd = (_: unknown, info: { offset: { x: number }; velocity: { x: number } }) => {
     const swipe = info.offset.x;
     const speed = info.velocity.x;
 
@@ -121,10 +131,12 @@ export default function ListingSlider({ images }: { images: ImageType[] }) {
   src={file.url}
   alt="listing"
   fill
-  sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+  sizes={sizes}
   draggable={false}
   className="object-cover select-none"
-  loading="lazy"
+  loading={priority ? "eager" : "lazy"}
+  fetchPriority={priority ? "high" : "auto"}
+  priority={priority}
 />
     )}
   </motion.div>
