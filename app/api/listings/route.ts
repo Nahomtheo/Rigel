@@ -54,6 +54,7 @@ export async function POST(request: NextRequest) {
       title,
       description,
       price,
+      pricePeriod,
       discountedPrice,
       category,
       subcategory,
@@ -67,6 +68,8 @@ export async function POST(request: NextRequest) {
         typeof price !== 'number' || !Number.isFinite(price) || price <= 0 ||
         (discountedPrice != null && (typeof discountedPrice !== 'number' || !Number.isFinite(discountedPrice) || discountedPrice <= 0 || discountedPrice >= price)) ||
         typeof category !== 'string' ||
+        (pricePeriod !== undefined && (typeof pricePeriod !== 'string' || !['sale', 'day', 'week', 'month', 'night', 'event'].includes(pricePeriod))) ||
+        (category === 'rental' && !['day', 'week', 'month', 'night', 'event'].includes(pricePeriod)) ||
         !location || typeof location.city !== 'string' || typeof location.region !== 'string' ||
         !Array.isArray(images) || images.length < 1 || images.length > 8) {
       return NextResponse.json(
@@ -102,6 +105,7 @@ export async function POST(request: NextRequest) {
       slug: `${slugify(title)}-${Date.now()}`,
       description: description.trim(),
       price,
+      pricePeriod: category === 'rental' ? pricePeriod : 'sale',
       discountedPrice: discountedPrice ?? null,
       category,
       subcategory,
@@ -158,7 +162,7 @@ export async function GET(request: NextRequest) {
     const listings = await Listing.find(filter)
       .sort({ createdAt: -1 })
       .limit(limit)
-      .select('title price discountedPrice category subcategory isElectric isFeatured availability location images createdAt views owner')
+      .select('title price pricePeriod discountedPrice category subcategory isElectric isFeatured availability location images createdAt views owner')
       .populate('owner', 'name brandName isPremium profileImage')
       .lean();
 

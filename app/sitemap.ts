@@ -13,6 +13,7 @@ const STATIC_ROUTES: { path: string; changeFrequency: "daily" | "hourly" | "week
   { path: "/search", changeFrequency: "hourly", priority: 0.9 },
   { path: "/llms.txt", changeFrequency: "weekly", priority: 0.5 },
   { path: "/privacy", changeFrequency: "monthly", priority: 0.3 },
+  { path: "/terms", changeFrequency: "monthly", priority: 0.3 },
   { path: "/delete-account", changeFrequency: "monthly", priority: 0.3 },
 ];
 

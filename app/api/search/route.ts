@@ -160,7 +160,7 @@ export async function GET(request: NextRequest) {
         .sort(sortOption)
         .skip(skip)
         .limit(limit)
-        .select('title price discountedPrice category subcategory isElectric isFeatured availability location images createdAt views likesCount likedBy owner')
+        .select('title price pricePeriod discountedPrice category subcategory isElectric isFeatured availability location images createdAt views likesCount likedBy owner')
         .populate('owner', 'name brandName isPremium profileImage')
         .lean(),
       Listing.countDocuments(filter as never),

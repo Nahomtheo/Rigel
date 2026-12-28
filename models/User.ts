@@ -40,7 +40,7 @@ const UserSchema = new mongoose.Schema(
 
     isVerified: {
       type: Boolean,
-      default: true,
+      default: false,
     },
     isBanned: {
       type: Boolean,

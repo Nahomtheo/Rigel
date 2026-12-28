@@ -316,6 +316,7 @@ interface Listing {
   title: string;
   description: string;
   price: number;
+  pricePeriod?: string;
   discountedPrice?: number | null;
   category: string;
   subcategory: string;
@@ -767,6 +768,7 @@ export default function Searching({
                     id={listing._id}
                     title={listing.title}
                     price={listing.price}
+                    pricePeriod={listing.pricePeriod}
                     discountedPrice={listing.discountedPrice}
                     category={listing.category}
                     subcategory={listing.subcategory}

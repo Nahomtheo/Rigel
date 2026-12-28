@@ -62,6 +62,7 @@ interface Listing {
   title: string;
   description: string;
   price: number;
+  pricePeriod?: string;
   discountedPrice?: number | null;
   category: string;
   subcategory: string;
@@ -388,7 +389,7 @@ const submitRating = async () => {
                   <div className="text-2xl font-bold text-[var(--hi)]">
                     {(listing.discountedPrice != null && listing.discountedPrice > 0 && listing.discountedPrice < listing.price
                       ? listing.discountedPrice
-                      : listing.price).toLocaleString()} ETB
+                    : listing.price).toLocaleString()} ETB{listing.category === 'rental' ? ` / ${listing.pricePeriod || 'period not set'}` : ''}
                   </div>
                 </div>
               </div>

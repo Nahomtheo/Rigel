@@ -61,6 +61,7 @@ export default function CreateListingPage() {
     title: '',
     description: '',
     price: '',
+    pricePeriod: 'sale',
     discountedPrice: '',
     category: '',
     subcategory: '',
@@ -103,6 +104,7 @@ export default function CreateListingPage() {
       category,
       subcategory: '',
       isElectric: false,
+      pricePeriod: category === 'rental' ? 'day' : 'sale',
     }));
   };
 
@@ -180,6 +182,7 @@ export default function CreateListingPage() {
         body: JSON.stringify({
           ...formData,
           price: parseFloat(formData.price),
+          pricePeriod: formData.category === 'rental' ? formData.pricePeriod : 'sale',
           discountedPrice: formData.discountedPrice ? parseFloat(formData.discountedPrice) : null,
           images: allImg,
           searchKeywords,
@@ -373,7 +376,7 @@ export default function CreateListingPage() {
               <div>
                 <label className="block text-sm font-medium text-amber-200/80 mb-2">
                   <DollarSign className="inline w-4 h-4 mr-1 text-amber-400/70" />
-                  Price (ETB)
+                  {formData.category === 'rental' ? 'Rental rate (ETB)' : 'Sale price (ETB)'}
                 </label>
                 <input
                   type="number"
@@ -385,6 +388,23 @@ export default function CreateListingPage() {
                 />
               </div>
               <div>
+                {formData.category === 'rental' && (
+                  <div>
+                    <label className="block text-sm font-medium text-amber-200/80 mb-2">Rate period</label>
+                    <select
+                      value={formData.pricePeriod}
+                      onChange={(e) => setFormData(prev => ({ ...prev, pricePeriod: e.target.value }))}
+                      className="w-full px-4 py-3 bg-[#211a14] border border-amber-900/30 text-stone-100 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none"
+                      required
+                    >
+                      <option value="day">Per day</option>
+                      <option value="week">Per week</option>
+                      <option value="month">Per month</option>
+                      <option value="night">Per night</option>
+                      <option value="event">Per event</option>
+                    </select>
+                  </div>
+                )}
                 <label className="block text-sm font-medium text-amber-200/80 mb-2">Discounted price (ETB, optional)</label>
                 <input
                   type="number"

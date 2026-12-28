@@ -69,6 +69,7 @@ const ListingSchema = new mongoose.Schema(
       type: Number,
       required: true,
     },
+    pricePeriod: { type: String, enum: ["sale", "day", "week", "month", "night", "event"], default: "sale" },
     discountedPrice: {
       type: Number,
       min: 0,

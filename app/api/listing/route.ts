@@ -32,7 +32,7 @@ export async function GET(req: Request) {
     if (searchParams.get("featured") === "true") query.isFeatured = true;
 
     const listings = await Listing.find(query)
-      .select("title description price discountedPrice category subcategory location images specs isFeatured availability createdAt owner")
+      .select("title description price pricePeriod discountedPrice category subcategory location images specs isFeatured availability createdAt owner")
       .sort({ createdAt: -1 })
       .limit(24)
       .populate("owner", "name brandName isPremium profileImage")

@@ -97,7 +97,7 @@ export async function executeTopUsers(args: TopUsersArgs) {
         foreignField: "_id",
         pipeline: [
           { $match: { isBanned: { $ne: true } } },
-          { $project: { name: 1, brandName: 1, isPremium: 1, isVerified: 1 } },
+          { $project: { name: 1, brandName: 1, isPremium: 1, "verification.status": 1 } },
         ],
         as: "user",
       },
@@ -126,14 +126,14 @@ export async function executeTopUsers(args: TopUsersArgs) {
           name?: string;
           brandName?: string;
           isPremium?: boolean;
-          isVerified?: boolean;
+          verification?: { status?: string };
         }
       | undefined;
     return {
       userId: s._id.toString(),
       name: user?.brandName?.trim() || user?.name || "Unknown",
       isPremium: user?.isPremium ?? false,
-      isVerified: user?.isVerified ?? false,
+      isVerified: user?.verification?.status === "approved",
       averageRating: Math.round(s.avgRating * 10) / 10,
       totalRatings: s.totalRatings,
     };

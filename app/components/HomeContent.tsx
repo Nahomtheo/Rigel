@@ -45,7 +45,7 @@ import { motion, AnimatePresence, Variants } from 'framer-motion';
 
 const categories = [
   { id: 'car', name: 'Vehicles', icon: Car, image: '/images/car.webp', color: 'bg-blue-500' },
-  { id: 'rental', name: 'Rentals', icon: Calendar, image: '/images/car.webp', color: 'bg-purple-500' },
+  { id: 'rental', name: 'Rentals', icon: Calendar, image: '/images/house.jpeg', color: 'bg-purple-500' },
   { id: 'housing', name: 'Housing', icon: Building2, image: '/images/house.webp', color: 'bg-orange-500' },
   { id: 'clothes', name: 'Clothing', icon: Shirt, image: '/images/clothe.webp', color: 'bg-pink-500' },
   { id: 'cosmetics', name: 'Cosmetics', icon: Sparkles, image: '/images/cosmotics.webp', color: 'bg-rose-500' },
@@ -60,10 +60,10 @@ const categories = [
   { id: 'sports', name: 'Sports & Outdoors', icon: Dumbbell, image: '/images/sports.webp', color: 'bg-lime-500' },
   { id: 'toys', name: 'Toys & Games', icon: Gamepad2, image: '/images/toys.webp', color: 'bg-orange-600' },
   { id: 'books', name: 'Books & Stationery', icon: BookOpen, image: '/images/books.webp', color: 'bg-sky-500' },
-  { id: 'tools', name: 'Tools & Hardware', icon: Wrench, image: '/images/household.webp', color: 'bg-gray-500' },
-  { id: 'beauty', name: 'Beauty & Care', icon: Sparkles, image: '/images/cosmotics.webp', color: 'bg-fuchsia-500' },
-  { id: 'health', name: 'Health & Medical', icon: HeartPulse, image: '/images/cosmotics.webp', color: 'bg-red-500' },
-  { id: 'other', name: 'Other', icon: Package, image: '/images/accessories.webp', color: 'bg-neutral-500' },
+  { id: 'tools', name: 'Tools & Hardware', icon: Wrench, image: '/images/category-tools.svg', color: 'bg-gray-500' },
+  { id: 'beauty', name: 'Beauty & Care', icon: Sparkles, image: '/images/category-beauty.svg', color: 'bg-fuchsia-500' },
+  { id: 'health', name: 'Health & Medical', icon: HeartPulse, image: '/images/category-health.svg', color: 'bg-red-500' },
+  { id: 'other', name: 'Other', icon: Package, image: '/images/category-other.svg', color: 'bg-neutral-500' },
 ];
 
 const subcategories = {
@@ -308,6 +308,7 @@ interface Listing {
   title: string;
   description: string;
   price: number;
+  pricePeriod?: string;
   discountedPrice?: number | null;
   category: string;
   subcategory: string;
@@ -527,10 +528,10 @@ export default function HomeContent({
               RIGEL
             </h1>
             <p className="text-2xl md:text-4xl font-light text-[#f3efe6] mb-3 tracking-wide">
-              Find Your Next Home. Drive Your Next Journey.
+              Find Your Next Vehicle.
             </p>
             <p className="text-neutral-400 max-w-xl mx-auto text-sm md:text-base font-light tracking-normal opacity-80 leading-relaxed">
-              Buy, sell and rent homes, vehicles and luxury items across Ethiopia on one single ecosystem.
+              Explore vehicles, homes, rentals and everyday essentials across Ethiopia.
             </p>
           </motion.div>
 
@@ -549,7 +550,7 @@ export default function HomeContent({
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search premium properties, luxury fleets..."
+                  placeholder="Search vehicles, homes, rentals and more..."
                   className="w-full bg-transparent pl-12 pr-4 py-3.5 text-white placeholder:text-neutral-500 text-sm outline-none"
                 />
               </div>
@@ -559,28 +560,6 @@ export default function HomeContent({
             </div>
           </motion.form>
 
-          <motion.div 
-            variants={scrollFadeUp as Variants}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: "-80px" }}
-            className="mt-16 flex flex-wrap justify-center gap-10 md:gap-20"
-          >
-            {[
-              ["10K+", "Listings"],
-              ["5K+", "Verified Users"],
-              ["24/7", "Premium Support"]
-            ].map((item) => (
-              <div key={item[1]} className="text-center group">
-                <h3 className="text-4xl font-extrabold text-[#e5c158] tracking-tight group-hover:scale-105 transition-transform duration-300">
-                  {item[0]}
-                </h3>
-                <p className="text-neutral-500 text-xs tracking-wider uppercase mt-1.5 font-medium">
-                  {item[1]}
-                </p>
-              </div>
-            ))}
-          </motion.div>
         </div>
         <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-[#040401] to-transparent pointer-events-none select-none" />
       </section>
@@ -715,6 +694,7 @@ export default function HomeContent({
                     id={listing._id}
                     title={listing.title}
                     price={listing.price}
+                    pricePeriod={listing.pricePeriod}
                     discountedPrice={listing.discountedPrice}
                     category={listing.category}
                     subcategory={listing.subcategory}
@@ -816,7 +796,7 @@ export default function HomeContent({
 
           <div className="flex items-center justify-between md:justify-end gap-4 w-full md:w-auto border-t md:border-t-0 pt-3 md:pt-0 border-neutral-800">
             <span className="text-xs font-medium text-neutral-500">
-              Found <strong className="text-[#e0bd4c] font-bold">{listings.length}</strong> luxurious matches
+              <strong className="text-[#e0bd4c] font-bold">{listings.length}</strong> listings
             </span>
 
             <div className="flex p-1 border border-neutral-800 rounded-xl bg-[#0c0a03]/60">
@@ -891,6 +871,7 @@ export default function HomeContent({
                       id={listing._id}
                       title={listing.title}
                       price={listing.price}
+                      pricePeriod={listing.pricePeriod}
                       discountedPrice={listing.discountedPrice}
                       category={listing.category}
                       subcategory={listing.subcategory}
@@ -1009,7 +990,7 @@ export default function HomeContent({
             {
               icon: BadgeCheck,
               title: 'Verified Sellers',
-              desc: 'Every premium seller is identity-verified for safer, more trustworthy deals.',
+              desc: 'A verified badge appears after our team approves a seller’s national ID or passport submission.',
             },
             {
               icon: Star,
@@ -1023,8 +1004,8 @@ export default function HomeContent({
             },
             {
               icon: Headphones,
-              title: '24/7 Support',
-              desc: 'Our dedicated team is always here to help you buy, sell and rent.',
+              title: 'Marketplace Help',
+              desc: 'Contact support for help with listings, accounts, or safety reports.',
             },
           ].map((item, i) => {
             const Icon = item.icon;

@@ -39,7 +39,7 @@ export default function PrivacyPolicyPage() {
         <section>
           <h2 className="text-xl font-semibold">Retention and deletion</h2>
           <p className="mt-3">You can request deletion at any time from the app or at <Link className="text-[var(--main)] underline" href="/delete-account">rigelcars.com/delete-account</Link>. We verify the signed-in account, review the request, and remove the account and associated personal information from active systems within 30 days. Information may be retained where required by law or needed to resolve security, fraud, or legal issues. Backups and provider copies may take additional time to expire.</p>
-          <p className="mt-3">You can also contact <a className="text-[var(--main)] underline" href="mailto:support@secondp.et">support@secondp.et</a> for privacy questions or deletion help.</p>
+          <p className="mt-3">You can also contact <a className="text-[var(--main)] underline" href="mailto:support@rigelcars.com">support@rigelcars.com</a> for privacy questions or deletion help.</p>
         </section>
 
         <section>

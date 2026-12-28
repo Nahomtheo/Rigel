@@ -7,6 +7,7 @@ export interface InitialListing {
   title: string;
   description?: string;
   price: number;
+  pricePeriod?: string;
   discountedPrice?: number | null;
   category: string;
   subcategory?: string;
@@ -72,7 +73,7 @@ export async function getInitialListings({
       Listing.find(filter as never)
         .sort({ isFeatured: -1, createdAt: -1 })
         .limit(limit)
-        .select("title description price discountedPrice category subcategory isElectric isFeatured availability location images createdAt views owner")
+        .select("title description price pricePeriod discountedPrice category subcategory isElectric isFeatured availability location images createdAt views owner")
         .populate("owner", "name brandName isPremium profileImage")
         .lean(),
       Listing.countDocuments(filter as never),
@@ -91,6 +92,7 @@ export async function getInitialListings({
         title: String(item.title ?? ""),
         description: item.description ? String(item.description) : undefined,
         price: Number(item.price ?? 0),
+        pricePeriod: item.pricePeriod ? String(item.pricePeriod) : undefined,
         discountedPrice:
           item.discountedPrice === null || item.discountedPrice === undefined
             ? null

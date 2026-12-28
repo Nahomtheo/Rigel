@@ -23,4 +23,5 @@
 
 ## Contact
 - Website: https://rigelcars.com
-- Support: mailto:support@secondp.et
+- Terms: https://rigelcars.com/terms
+- Support: mailto:support@rigelcars.com

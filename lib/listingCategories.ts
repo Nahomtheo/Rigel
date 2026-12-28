@@ -252,7 +252,7 @@ export const categoryConfig = {
 
 export const categoryImages: Record<keyof typeof categoryConfig, string> = {
   car: '/images/car.webp',
-  rental: '/images/car.webp',
+  rental: '/images/house.jpeg',
   housing: '/images/house.webp',
   clothes: '/images/clothe.webp',
   cosmetics: '/images/cosmotics.webp',
@@ -267,8 +267,8 @@ export const categoryImages: Record<keyof typeof categoryConfig, string> = {
   sports: '/images/sports.webp',
   toys: '/images/toys.webp',
   books: '/images/books.webp',
-  tools: '/images/household.webp',
-  beauty: '/images/cosmotics.webp',
-  health: '/images/cosmotics.webp',
-  other: '/images/accessories.webp',
+  tools: '/images/category-tools.svg',
+  beauty: '/images/category-beauty.svg',
+  health: '/images/category-health.svg',
+  other: '/images/category-other.svg',
 };

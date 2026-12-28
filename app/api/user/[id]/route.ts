@@ -66,7 +66,7 @@ export async function GET(
           name: user.brandName?.trim() || user.name,
           profileImage: user.profileImage || null,
           isPremium: user.isPremium,
-          isVerified: user.isVerified,
+          isVerified: user.verification?.status === "approved",
           memberSince: user.createdAt,
           phone:
             user.isPremium || user.showPhoneToNonPremium
