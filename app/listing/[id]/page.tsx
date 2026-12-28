@@ -1,53 +1,58 @@
+import { notFound } from "next/navigation";
 import ListingDetailPage from "./Client";
 
-// 🔥 Fetch function (server-only) yes
+const SITE_URL = process.env.NEXTAUTH_URL || "https://rigelcars.com";
+
 async function getListing(id: string, countView = true) {
   const suffix = countView ? "" : "?countView=0";
-  const res = await fetch(
-    `${process.env.NEXTAUTH_URL}/api/listings/${id}${suffix}`,
-    {
+  try {
+    const res = await fetch(`${SITE_URL}/api/listings/${id}${suffix}`, {
       cache: "no-store",
-    }
-  );
-
-  const data = await res.json();
-  return data.data;
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data.data ?? null;
+  } catch (error) {
+    console.error("Failed to load listing:", error);
+    return null;
+  }
 }
 
-// ✅ SEO METADATA (runs on server before page loads)
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const list = await params
-  const ids=list.id.split('-').pop();
+  const { id } = await params;
+  const listingId = id.split("-").pop();
 
-  if (!ids) {
+  if (!listingId) {
     return {
-      title: 'Listing not found',
+      title: "Listing not found | Rigel Market",
+      robots: { index: false, follow: false },
     };
   }
 
-  const listing = await getListing(ids, false);
+  const listing = await getListing(listingId, false);
 
   if (!listing) {
     return {
-      title: "Listing not found | Rigel Cars",
+      title: "Listing not found | Rigel Market",
       description: "This listing does not exist.",
+      robots: { index: false, follow: false },
     };
   }
 
   return {
-    title: `${listing.title} | Rigel Cars`,
+    title: `${listing.title} | Rigel Market`,
     description:
       listing.description?.slice(0, 160) ||
-      "View this car listing on Rigel Cars",
+      `View ${listing.title} on Rigel Market, an Ethiopian marketplace.`,
 
-    alternates: { canonical: `/listing/${list.id}` },
+    alternates: { canonical: `/listing/${id}` },
 
     openGraph: {
-      url: `https://rigelcars.com/listing/${list.id}`,
+      url: `https://rigelcars.com/listing/${id}`,
       title: listing.title,
       description: listing.description,
       images: listing.images?.length ? [listing.images[0]] : [],
@@ -62,39 +67,37 @@ export async function generateMetadata({
   };
 }
 
-// ✅ PAGE (server component)
 export default async function Page({
   params,
 }: {
-  params:Promise< { id: string }>;
+  params: Promise<{ id: string }>;
 }) {
-     const list = await params
-  const ids=list.id.split('-').pop();
+  const { id } = await params;
+  const listingId = id.split("-").pop();
 
-  if (!ids) {
-    return (<div> listing not found</div>)
-  }
+  if (!listingId) notFound();
 
-  const listing = await getListing(ids);
+  const listing = await getListing(listingId);
 
-  if (!listing) {
-    return (
-      <div className="p-10 text-center">
-        Listing not found
-      </div>
-    );
-  }
+  if (!listing) notFound();
+
+  const imageUrls = listing.images
+    ?.map((image: { url?: string } | string) =>
+      typeof image === "string" ? image : image?.url
+    )
+    .filter(Boolean);
 
   const listingSchema = {
     "@context": "https://schema.org",
     "@type": "Product",
     name: listing.title,
     description: listing.description,
+    url: `https://rigelcars.com/listing/${id}`,
     category: [listing.category, listing.subcategory].filter(Boolean).join(" / "),
-    image: listing.images?.map((image: { url?: string }) => image.url).filter(Boolean),
+    image: imageUrls?.length ? imageUrls : undefined,
     offers: {
       "@type": "Offer",
-      url: `https://rigelcars.com/listing/${list.id}`,
+      url: `https://rigelcars.com/listing/${id}`,
       price: listing.discountedPrice && listing.discountedPrice < listing.price ? listing.discountedPrice : listing.price,
       priceCurrency: "ETB",
       ...(listing.discountedPrice && listing.discountedPrice < listing.price ? {
@@ -118,7 +121,12 @@ export default async function Page({
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(listingSchema) }} />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(listingSchema).replace(/</g, "\\u003c"),
+        }}
+      />
       <ListingDetailPage listings={listing} />
     </>
   );

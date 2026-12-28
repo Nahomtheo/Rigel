@@ -1,0 +1,26 @@
+# Rigel Market (rigelcars.com)
+
+> Rigel Market is an Ethiopian online marketplace for buying, selling, and renting vehicles, homes, guest houses, electronics, clothing, and everyday goods across Ethiopia (prices in ETB).
+
+## Public Pages
+- [Home & Featured Listings](https://rigelcars.com/): Browse featured and recent listings across Ethiopia.
+- [Search Marketplace](https://rigelcars.com/search): Filter listings by keyword, category, subcategory, Ethiopian region/city, and price (ETB).
+- [Listing Details](https://rigelcars.com/listing/{slug}-{id}): Product specs, photos, location, seller info, and ratings.
+- [Seller Profiles](https://rigelcars.com/user/{id}): Public seller storefront and active listings.
+- [Sitemap](https://rigelcars.com/sitemap.xml): Dynamic XML index of approved active listings and public seller profiles.
+- [Robots](https://rigelcars.com/robots.txt): Crawling rules for search engines and AI crawlers.
+- [Privacy Policy](https://rigelcars.com/privacy): Data handling and account deletion information.
+
+## Machine-readable data
+- Public pages use canonical URLs, Open Graph/Twitter metadata, and Schema.org JSON-LD (`Organization`, `WebSite` with `SearchAction`, and `Product`/`Offer` on listing pages).
+- Prices are in ETB; availability values are active, sold, or rented.
+- Private account, chat, admin, authentication, and API routes are excluded from crawling via robots.txt.
+
+## Marketplace Categories
+- Vehicles & Rentals: cars (`sedan`, `suv`, `truck`, `motorcycle`, `electric`, `hybrid`, `van`), rentals (`car_rental`, `wedding_car`, `house_rental`, `apartment_rental`, `room_rental`, `equipment_rental`)
+- Real Estate: housing (`house`, `apartment`, `villa`, `condo`, `office`, `land`, `guesthouse`, `commercial`, `warehouse`)
+- Goods: electronics, furniture, clothes, shoes, bags, cosmetics, perfumes, jewelry, accessories, household, tools, sports, toys, books, beauty, health, other
+
+## Contact
+- Website: https://rigelcars.com
+- Support: mailto:support@secondp.et

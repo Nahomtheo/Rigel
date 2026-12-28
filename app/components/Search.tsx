@@ -39,6 +39,7 @@ import {
 import Link from 'next/link';
 import Image from 'next/image';
 import { motion, Variants } from 'framer-motion';
+import type { InitialListing } from '@/lib/initial-listings';
 
 const MapView = dynamic(() => import('./MapView'), { ssr: false });
 
@@ -341,10 +342,18 @@ interface Listing {
 const selectClasses =
   "appearance-none w-full pl-10 pr-9 py-2.5 bg-[#120f06]/40 border border-neutral-800 rounded-xl text-sm text-neutral-200 outline-none focus:border-[#C9A227] focus:ring-2 focus:ring-[#C9A227]/30 transition-all cursor-pointer hover:border-neutral-600";
 
-export default function Searching() {
-  const [listings, setListings] = useState<Listing[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState('');
+export default function Searching({
+  initialListings = [],
+  initialTotalPages = 1,
+  initialQuery = '',
+}: {
+  initialListings?: InitialListing[];
+  initialTotalPages?: number;
+  initialQuery?: string;
+}) {
+  const [listings, setListings] = useState<Listing[]>(initialListings as Listing[]);
+  const [loading, setLoading] = useState(initialListings.length === 0);
+  const [searchQuery, setSearchQuery] = useState(initialQuery);
   const [selectedCategory, setSelectedCategory] = useState('');
   const [selectedSubcategory, setSelectedSubcategory] = useState('');
   const [selectedRegion, setSelectedRegion] = useState('');
@@ -352,7 +361,7 @@ export default function Searching() {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [showMap, setShowMap] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
+  const [totalPages, setTotalPages] = useState(initialTotalPages);
 
   const fetchListings = useCallback(async () => {
     setLoading(true);
@@ -386,11 +395,6 @@ export default function Searching() {
     const timeout = window.setTimeout(() => fetchListings(), searchQuery ? 250 : 0);
     return () => window.clearTimeout(timeout);
   }, [fetchListings, searchQuery]);
-
-  useEffect(() => {
-    const query = new URLSearchParams(window.location.search).get('q');
-    if (query) setSearchQuery(query);
-  }, []);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();

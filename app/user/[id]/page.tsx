@@ -1,13 +1,20 @@
+import { notFound } from "next/navigation";
 import PublicProfile from "@/app/components/PublicProfile";
+
+const SITE_URL = process.env.NEXTAUTH_URL || "https://rigelcars.com";
 
 async function getProfile(id: string, countView = true) {
   const suffix = countView ? "" : "?countView=0";
-  const res = await fetch(`${process.env.NEXTAUTH_URL}/api/user/${id}${suffix}`, {
-    cache: "no-store",
-  });
-
-  const data = await res.json();
-  return data;
+  try {
+    const res = await fetch(`${SITE_URL}/api/user/${id}${suffix}`, {
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch (error) {
+    console.error("Failed to load profile:", error);
+    return null;
+  }
 }
 
 export async function generateMetadata({
@@ -18,18 +25,21 @@ export async function generateMetadata({
   const { id } = await params;
   const data = await getProfile(id, false);
 
-  if (!data.success) {
+  if (!data?.success) {
     return {
-      title: "User not found | Rigel Cars",
+      title: "Seller not found | Rigel Market",
+      robots: { index: false, follow: false },
     };
   }
 
   return {
-    title: `${data.data.user.name} | Rigel Cars`,
-    description: `View ${data.data.user.name}'s profile and their ${data.data.listings.length} listing(s) on Rigel Cars`,
+    title: `${data.data.user.name} | Rigel Market`,
+    description: `View ${data.data.user.name}'s profile and their ${data.data.listings.length} listing(s) on Rigel Market`,
+    alternates: { canonical: `/user/${id}` },
     openGraph: {
       title: data.data.user.name,
-      description: "View this seller's profile and listings on Rigel Cars",
+      description: "View this seller's profile and listings on Rigel Market",
+      url: `https://rigelcars.com/user/${id}`,
       images: data.data.user.profileImage ? [data.data.user.profileImage] : [],
     },
   };
@@ -43,20 +53,7 @@ export default async function Page({
   const { id } = await params;
   const data = await getProfile(id);
 
-  if (!data.success) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center p-10">
-          <h1 className="text-2xl font-bold text-[var(--ink)] mb-2">
-            User not found
-          </h1>
-          <p className="text-[var(--soft)] mb-4">
-            This profile does not exist.
-          </p>
-        </div>
-      </div>
-    );
-  }
+  if (!data?.success) notFound();
 
   return <PublicProfile user={data.data.user} listings={data.data.listings} />;
 }
