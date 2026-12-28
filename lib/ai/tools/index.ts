@@ -1,26 +1,19 @@
-import { FunctionDeclaration } from "@google/generative-ai";
-import {
-  searchListingsDeclaration,
-  executeSearchListings,
-} from "./searchListings";
-import {
-  getListingDeclaration,
-  executeGetListing,
-} from "./getListing";
-import {
-  topListingsDeclaration,
-  executeTopListings,
-} from "./topListings";
-import {
-  topUsersDeclaration,
-  executeTopUsers,
-} from "./topUsers";
+import { searchListingsDeclaration, executeSearchListings } from "./searchListings";
+import { getListingDeclaration, executeGetListing } from "./getListing";
+import { topListingsDeclaration, executeTopListings } from "./topListings";
+import { topUsersDeclaration, executeTopUsers } from "./topUsers";
 
-export const toolDeclarations: FunctionDeclaration[] = [
-  searchListingsDeclaration as FunctionDeclaration,
-  getListingDeclaration as FunctionDeclaration,
-  topListingsDeclaration as FunctionDeclaration,
-  topUsersDeclaration as FunctionDeclaration,
+interface ToolDeclaration {
+  name: string;
+  description: string;
+  parameters: Record<string, unknown>;
+}
+
+export const toolDeclarations: ToolDeclaration[] = [
+  searchListingsDeclaration,
+  getListingDeclaration,
+  topListingsDeclaration,
+  topUsersDeclaration,
 ];
 
 export type ToolName =

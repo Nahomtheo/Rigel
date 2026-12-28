@@ -12,43 +12,50 @@ export default function ConnectionGuard({
 
   useEffect(() => {
     const checkConnection = async () => {
-      const status = await Network.getStatus();
-      setOffline(!status.connected);
+      try {
+        const status = await Network.getStatus();
+        setOffline(!status.connected);
+      } catch {
+        setOffline(typeof navigator !== "undefined" ? !navigator.onLine : false);
+      }
     };
 
     checkConnection();
 
-    const listener = Network.addListener(
-      "networkStatusChange",
-      (status) => {
-        setOffline(!status.connected);
-      }
-    );
+    const listener = Network.addListener("networkStatusChange", (status) => {
+      setOffline(!status.connected);
+    });
+
+    const handleOnline = () => setOffline(false);
+    const handleOffline = () => setOffline(true);
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
 
     return () => {
       listener.then((handle) => handle.remove());
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
     };
   }, []);
 
   if (offline) {
     return (
-      <div className="min-h-screen bg-[#120B07] text-[#F5EFE6] flex items-center justify-center p-6">
-        <div className="text-center max-w-sm">
-          <h1 className="text-3xl font-serif font-bold text-[#C9A227]">
-            Rigel
-          </h1>
+      <div className="min-h-screen bg-[var(--bg)] text-[var(--ink)] flex items-center justify-center p-6">
+        <div className="glass p-8 text-center max-w-sm w-full">
+          <h1 className="text-3xl font-bold text-[var(--main)]">Rigel</h1>
 
-          <h2 className="mt-6 text-xl font-semibold">
-            No Internet Connection
+          <h2 className="mt-5 text-xl font-semibold text-[var(--ink)]">
+            Connect to the Internet
           </h2>
 
-          <p className="mt-3 text-[#F5EFE6]/70">
+          <p className="mt-3 text-sm text-[var(--soft)]">
             Please check your internet connection and try again.
           </p>
 
           <button
+            type="button"
             onClick={() => window.location.reload()}
-            className="mt-6 px-6 py-3 rounded-full bg-[#C9A227] text-black font-semibold"
+            className="mt-6 btn-primary px-6 py-2.5 text-sm font-semibold"
           >
             Try Again
           </button>

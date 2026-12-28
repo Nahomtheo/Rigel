@@ -12,70 +12,19 @@ import {
   Tag,
   DollarSign,
   FileText,
-  Car,
-  Home,
-  Shirt,
-  Calendar,
   Loader2,
+  ChevronDown,
   ChevronLeft,
   Trash2,
 } from 'lucide-react';
 import Image from 'next/image';
 import LogoLoader from '@/app/components/LogoLoader';
+import { categoryConfig, categoryImages } from '@/lib/listingCategories';
 
 const MapLocationPicker = dynamic(
   () => import('@/app/components/MapLocationPicker'),
   { ssr: false }
 );
-
-const categoryConfig = {
-  car: {
-    label: 'Car',
-    icon: Car,
-    subcategories: [
-      { value: 'sedan', label: 'Sedan' },
-      { value: 'suv', label: 'SUV' },
-      { value: 'truck', label: 'Truck' },
-      { value: 'motorcycle', label: 'Motorcycle' },
-      { value: 'electric', label: 'Electric Vehicle' },
-      { value: 'hybrid', label: 'Hybrid' },
-    ],
-  },
-  rental: {
-    label: 'Rental',
-    icon: Calendar,
-    subcategories: [
-      { value: 'wedding_car', label: 'Wedding Car' },
-      { value: 'construction_vehicle', label: 'Construction Vehicle' },
-      { value: 'business_vehicle', label: 'Business Vehicle' },
-      { value: 'daily_rental', label: 'Daily Rental' },
-      { value: 'luxury_rental', label: 'Luxury Rental' },
-      {value:'housing', label: 'House/appartama/land' },
-    {value:'cloth',label: 'Bridal/Costume' },
-    ],
-  },
-  housing: {
-    label: 'Housing',
-    icon: Home,
-    subcategories: [
-      { value: 'apartment', label: 'Apartment' },
-      { value: 'house', label: 'House' },
-      { value: 'office', label: 'Office' },
-      { value: 'land', label: 'Land' },
-    ],
-  },
-  clothes: {
-    label: 'Clothes',
-    icon: Shirt,
-    subcategories: [
-      { value: 'men', label: "Men's Clothing" },
-      { value: 'women', label: "Women's Clothing" },
-      { value: 'kids', label: "Kids' Clothing" },
-      { value: 'traditional', label: 'Traditional Clothing' },
-      { value: 'sports', label: 'Sports Wear' },
-    ],
-  },
-};
 
 const ethiopianRegions = [
   'Addis Ababa',
@@ -122,14 +71,26 @@ interface ExistingImage {
   publicId: string;
 }
 
+type ListingImageData = string | {
+  url?: string;
+  publicId?: string;
+  public_id?: string;
+  publicid?: string;
+};
+
 export default function UpdateListingPage({ params }: { params: Promise<{ id: string }> }) {
   const { data: session, status } = useSession();
   const router = useRouter();
   const [dataLoading, setDataLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [loading, setLoading] = useState(false);
   const [images, setImages] = useState<File[]>([]);
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
   const [existingImages, setExistingImages] = useState<ExistingImage[]>([]);
+  const [touchedFields, setTouchedFields] = useState<Record<string, boolean>>({});
+  const [submitAttempted, setSubmitAttempted] = useState(false);
+  const [imagesTouched, setImagesTouched] = useState(false);
+  const [imageInputError, setImageInputError] = useState('');
   const [formData, setFormData] = useState({
     title: '',
     description: '',
@@ -148,6 +109,54 @@ export default function UpdateListingPage({ params }: { params: Promise<{ id: st
       lng: null as number | null,
     },
   });
+
+  const validationErrors: Record<string, string> = {};
+  if (formData.title.trim().length < 3) {
+    validationErrors.title = 'Enter a title with at least 3 characters.';
+  } else if (formData.title.length > 120) {
+    validationErrors.title = 'Keep the title to 120 characters or fewer.';
+  }
+  if (formData.description.trim().length < 5) {
+    validationErrors.description = 'Enter a description with at least 5 characters.';
+  } else if (formData.description.length > 5000) {
+    validationErrors.description = 'Keep the description to 5,000 characters or fewer.';
+  }
+
+  const priceValue = Number(formData.price);
+  if (!formData.price.trim() || !Number.isFinite(priceValue) || priceValue <= 0) {
+    validationErrors.price = 'Enter a price greater than 0.';
+  }
+  if (formData.discountedPrice.trim()) {
+    const discountedPriceValue = Number(formData.discountedPrice);
+    if (!Number.isFinite(discountedPriceValue) || discountedPriceValue <= 0) {
+      validationErrors.discountedPrice = 'Discounted price must be greater than 0.';
+    } else if (Number.isFinite(priceValue) && discountedPriceValue >= priceValue) {
+      validationErrors.discountedPrice = 'Discounted price must be lower than the regular price.';
+    }
+  }
+
+  const category = categoryConfig[formData.category as keyof typeof categoryConfig];
+  if (!category) {
+    validationErrors.category = 'Choose a category.';
+  } else if (!category.subcategories.some((subcategory) => subcategory.value === formData.subcategory)) {
+    validationErrors.subcategory = 'Choose a subcategory.';
+  }
+  if (!formData.location.region) validationErrors.region = 'Choose a region.';
+  if (!formData.location.city) validationErrors.city = 'Choose a city.';
+
+  const getFieldError = (field: string) =>
+    submitAttempted || touchedFields[field] ? validationErrors[field] : undefined;
+  const markFieldTouched = (field: string) => {
+    setTouchedFields((previous) => ({ ...previous, [field]: true }));
+  };
+  const renderFieldError = (field: string) => {
+    const error = getFieldError(field);
+    return error ? (
+      <p id={`${field}-error`} className="mt-1 text-xs text-red-400" aria-live="polite">
+        {error}
+      </p>
+    ) : null;
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -177,13 +186,21 @@ export default function UpdateListingPage({ params }: { params: Promise<{ id: st
             },
           });
           setExistingImages(
-            (data.images || []).map((img: any) =>
-              typeof img === 'string' ? { url: img, publicId: '' } : img
-            )
+            (data.images || []).map((img: ListingImageData) => {
+              if (typeof img === 'string') return { url: img, publicId: '' };
+              return {
+                url: img.url || '',
+                publicId: img.publicId ?? img.public_id ?? img.publicid ?? '',
+              };
+            })
           );
+        } else {
+          const data = await res.json().catch(() => ({}));
+          setLoadError(data.error || "Could not load this listing. Please try again.");
         }
       } catch (error) {
         console.error('Error loading listing:', error);
+        setLoadError("Could not load this listing. Check your connection and try again.");
       } finally {
         if (!cancelled) setDataLoading(false);
       }
@@ -196,11 +213,14 @@ export default function UpdateListingPage({ params }: { params: Promise<{ id: st
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
-    if (files.length + images.length > 10) {
-      alert('Maximum 10 images allowed');
+    setImagesTouched(true);
+    if (files.length + images.length + existingImages.length > 10) {
+      setImageInputError('You can have up to 10 images total.');
+      e.target.value = '';
       return;
     }
 
+    setImageInputError('');
     setImages(prev => [...prev, ...files]);
 
     const newPreviews = files.map(file => URL.createObjectURL(file));
@@ -208,15 +228,21 @@ export default function UpdateListingPage({ params }: { params: Promise<{ id: st
   };
 
   const removeImage = (index: number) => {
+    setImagesTouched(true);
+    setImageInputError('');
     setImages(prev => prev.filter((_, i) => i !== index));
     setImagePreviews(prev => prev.filter((_, i) => i !== index));
   };
 
   const removeExistingImage = (index: number) => {
+    setImagesTouched(true);
+    setImageInputError('');
     setExistingImages(prev => prev.filter((_, i) => i !== index));
   };
 
   const handleCategoryChange = (category: string) => {
+    markFieldTouched('category');
+    markFieldTouched('subcategory');
     setFormData(prev => ({
       ...prev,
       category,
@@ -227,6 +253,17 @@ export default function UpdateListingPage({ params }: { params: Promise<{ id: st
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmitAttempted(true);
+    setTouchedFields({
+      title: true,
+      description: true,
+      price: true,
+      discountedPrice: true,
+      category: true,
+      subcategory: true,
+      region: true,
+      city: true,
+    });
     const listing = await params;
     const listingId = listing.id;
 
@@ -236,8 +273,18 @@ export default function UpdateListingPage({ params }: { params: Promise<{ id: st
       return;
     }
 
-    if (images.length + existingImages.length === 0) {
-      alert('Please upload at least one image');
+    if (Object.keys(validationErrors).length > 0) {
+      const firstInvalidField = Object.keys(validationErrors)[0];
+      const field = document.getElementById(`${firstInvalidField}-input`);
+      field?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      field?.focus({ preventScroll: true });
+      return;
+    }
+
+    if (images.length + existingImages.length < 1 || images.length + existingImages.length > 10) {
+      setImagesTouched(true);
+      const imageSection = document.getElementById('images-input');
+      imageSection?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
 
@@ -259,6 +306,9 @@ export default function UpdateListingPage({ params }: { params: Promise<{ id: st
           );
 
           const data = await response.json();
+          if (!response.ok || typeof data.secure_url !== 'string' || typeof data.public_id !== 'string') {
+            throw new Error(data.error?.message || 'An image could not be uploaded. Please try again.');
+          }
           return { url: data.secure_url, publicId: data.public_id };
         })
       );
@@ -288,7 +338,7 @@ export default function UpdateListingPage({ params }: { params: Promise<{ id: st
       }
     } catch (error) {
       console.error('Error updating listing:', error);
-      alert('Failed to update listing');
+      alert(error instanceof Error ? error.message : 'Failed to update listing');
     } finally {
       setLoading(false);
     }
@@ -325,7 +375,32 @@ export default function UpdateListingPage({ params }: { params: Promise<{ id: st
     return <LogoLoader label="Loading..." />;
   }
 
+  if (loadError) {
+    return (
+      <div className="min-h-screen bg-[#040401] px-4 pt-[var(--page-top)] text-neutral-100">
+        <div className="mx-auto max-w-xl rounded-2xl border border-red-900/40 bg-[#120f06] p-6">
+          <p role="alert" className="text-sm text-red-300">{loadError}</p>
+          <Link href="/userlisting" className="mt-4 inline-flex text-sm font-semibold text-[#e0bd4c] hover:text-amber-200">
+            Back to My Listings
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   const totalImages = images.length + existingImages.length;
+  const visibleImageError = imageInputError || (
+    submitAttempted || imagesTouched
+      ? totalImages < 1
+        ? 'Add at least one image.'
+        : totalImages > 10
+          ? 'Keep the total number of images to 10 or fewer.'
+          : ''
+      : ''
+  );
+  const submitBlockMessage = submitAttempted
+    ? Object.values(validationErrors)[0] || visibleImageError
+    : '';
 
   return (
     <div className="min-h-screen bg-[#040401] pt-[var(--page-top)]">
@@ -351,44 +426,83 @@ export default function UpdateListingPage({ params }: { params: Promise<{ id: st
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-8">
+        <form onSubmit={handleSubmit} noValidate className="space-y-8">
           {/* Category Selection */}
           <div className={sectionClasses}>
             <h2 className={sectionTitleClasses}>
               <Tag className="w-5 h-5 text-[#e0bd4c]" />
               Category
             </h2>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              {Object.entries(categoryConfig).map(([key, config]) => {
-                const Icon = config.icon;
-                const isActive = formData.category === key;
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => handleCategoryChange(key)}
-                    className={`p-4 rounded-xl border transition-all duration-200 ${
-                      isActive
-                        ? 'border-[#C9A227] bg-[#C9A227]/10 shadow-lg shadow-[#C9A227]/10'
-                        : 'border-neutral-800 bg-[#0c0a03]/40 hover:border-neutral-600'
-                    }`}
-                  >
-                    <Icon className={`w-7 h-7 mx-auto mb-2 transition-colors ${isActive ? 'text-[#e0bd4c]' : 'text-neutral-500'}`} />
-                    <span className={`block text-sm font-semibold ${isActive ? 'text-[#e0bd4c]' : 'text-neutral-400'}`}>
-                      {config.label}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+            <details className="group relative">
+              <summary id="category-input" className="flex min-h-16 cursor-pointer list-none items-center gap-3 rounded-xl border border-neutral-800 bg-[#0c0a03]/40 px-3 py-2.5 transition-colors hover:border-[#C9A227]/50 focus:outline-none focus:ring-2 focus:ring-[#C9A227] [&::-webkit-details-marker]:hidden">
+                {formData.category ? (
+                  <Image
+                    src={categoryImages[formData.category as keyof typeof categoryConfig]}
+                    alt=""
+                    width={44}
+                    height={44}
+                    className="h-11 w-11 rounded-lg object-cover"
+                  />
+                ) : (
+                  <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-[#120f06] text-[#e0bd4c]">
+                    <Tag className="h-5 w-5" />
+                  </span>
+                )}
+                <span className="flex-1 text-left text-sm font-medium text-neutral-100">
+                  {formData.category
+                    ? categoryConfig[formData.category as keyof typeof categoryConfig].label
+                    : 'Choose a category'}
+                </span>
+                <ChevronDown className="h-5 w-5 text-[#e0bd4c] transition-transform group-open:rotate-180" />
+              </summary>
+
+              <div className="absolute left-0 right-0 z-30 mt-2 grid max-h-80 grid-cols-2 gap-2 overflow-y-auto rounded-xl border border-neutral-800 bg-[#120f06] p-3 shadow-2xl sm:grid-cols-3">
+                {Object.entries(categoryConfig).map(([key, config]) => {
+                  const categoryKey = key as keyof typeof categoryConfig;
+                  const isSelected = formData.category === key;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={(event) => {
+                        handleCategoryChange(key);
+                        const dropdown = event.currentTarget.closest('details');
+                        if (dropdown) dropdown.open = false;
+                      }}
+                      className={`flex min-w-0 items-center gap-2 rounded-lg border p-2 text-left transition-colors ${
+                        isSelected
+                          ? 'border-[#C9A227]/70 bg-[#C9A227]/15 text-[#f3d875]'
+                          : 'border-neutral-800 bg-[#0c0a03]/70 text-neutral-300 hover:border-neutral-600 hover:bg-neutral-900'
+                      }`}
+                    >
+                      <Image
+                        src={categoryImages[categoryKey]}
+                        alt=""
+                        width={40}
+                        height={40}
+                        className="h-10 w-10 shrink-0 rounded-md object-cover"
+                      />
+                      <span className="truncate text-xs font-medium sm:text-sm">{config.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </details>
+            {renderFieldError('category')}
 
             {formData.category && (
               <div className="mt-6 space-y-5">
                 <div>
                   <label className={labelClasses}>Subcategory</label>
                   <select
+                    id="subcategory-input"
                     value={formData.subcategory}
-                    onChange={(e) => setFormData(prev => ({ ...prev, subcategory: e.target.value }))}
+                    aria-invalid={Boolean(getFieldError('subcategory'))}
+                    aria-describedby="subcategory-error"
+                    onChange={(e) => {
+                      markFieldTouched('subcategory');
+                      setFormData(prev => ({ ...prev, subcategory: e.target.value }));
+                    }}
                     className={inputClasses}
                     required
                   >
@@ -397,6 +511,7 @@ export default function UpdateListingPage({ params }: { params: Promise<{ id: st
                       <option key={sub.value} value={sub.value} className="bg-[#120f06] text-neutral-200">{sub.label}</option>
                     ))}
                   </select>
+                  {renderFieldError('subcategory')}
                 </div>
 
                 {(formData.category === 'car' || formData.category === 'rental') && (
@@ -426,25 +541,39 @@ export default function UpdateListingPage({ params }: { params: Promise<{ id: st
               <div>
                 <label className={labelClasses}>Title</label>
                 <input
+                  id="title-input"
                   type="text"
                   value={formData.title}
-                  onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
+                  aria-invalid={Boolean(getFieldError('title'))}
+                  aria-describedby="title-error"
+                  onChange={(e) => {
+                    markFieldTouched('title');
+                    setFormData(prev => ({ ...prev, title: e.target.value }));
+                  }}
                   placeholder="e.g., Toyota Camry 2020, 2BR Apartment in Bole"
                   className={inputClasses}
                   required
                 />
+                {renderFieldError('title')}
               </div>
 
               <div>
                 <label className={labelClasses}>Description</label>
                 <textarea
+                  id="description-input"
                   value={formData.description}
-                  onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
+                  aria-invalid={Boolean(getFieldError('description'))}
+                  aria-describedby="description-error"
+                  onChange={(e) => {
+                    markFieldTouched('description');
+                    setFormData(prev => ({ ...prev, description: e.target.value }));
+                  }}
                   placeholder="Describe your item in detail..."
                   rows={4}
                   className={`${inputClasses} resize-none`}
                   required
                 />
+                {renderFieldError('description')}
               </div>
 
               <div>
@@ -453,26 +582,38 @@ export default function UpdateListingPage({ params }: { params: Promise<{ id: st
                   Price (ETB)
                 </label>
                 <input
+                  id="price-input"
                   type="number"
                   value={formData.price}
-                  onChange={(e) => setFormData(prev => ({ ...prev, price: e.target.value }))}
+                  aria-invalid={Boolean(getFieldError('price'))}
+                  aria-describedby="price-error"
+                  onChange={(e) => {
+                    markFieldTouched('price');
+                    setFormData(prev => ({ ...prev, price: e.target.value }));
+                  }}
                   placeholder="0.00"
                   className={inputClasses}
                   required
                 />
+                {renderFieldError('price')}
               </div>
               <div>
                 <label className={labelClasses}>Discounted price (ETB, optional)</label>
                 <input
+                  id="discountedPrice-input"
                   type="number"
-                  min="0"
-                  max={formData.price || undefined}
                   value={formData.discountedPrice}
-                  onChange={(e) => setFormData(prev => ({ ...prev, discountedPrice: e.target.value }))}
+                  aria-invalid={Boolean(getFieldError('discountedPrice'))}
+                  aria-describedby="discountedPrice-error"
+                  onChange={(e) => {
+                    markFieldTouched('discountedPrice');
+                    setFormData(prev => ({ ...prev, discountedPrice: e.target.value }));
+                  }}
                   placeholder="Leave blank for no discount"
                   className={inputClasses}
                 />
                 <p className="mt-1 text-xs text-[var(--soft)]">Must be lower than the regular price.</p>
+                {renderFieldError('discountedPrice')}
               </div>
             </div>
           </div>
@@ -487,11 +628,18 @@ export default function UpdateListingPage({ params }: { params: Promise<{ id: st
               <div>
                 <label className={labelClasses}>Region</label>
                 <select
+                  id="region-input"
                   value={formData.location.region}
-                  onChange={(e) => setFormData(prev => ({
-                    ...prev,
-                    location: { ...prev.location, region: e.target.value, city: '' }
-                  }))}
+                  aria-invalid={Boolean(getFieldError('region'))}
+                  aria-describedby="region-error"
+                  onChange={(e) => {
+                    markFieldTouched('region');
+                    markFieldTouched('city');
+                    setFormData(prev => ({
+                      ...prev,
+                      location: { ...prev.location, region: e.target.value, city: '' }
+                    }));
+                  }}
                   className={inputClasses}
                   required
                 >
@@ -500,16 +648,23 @@ export default function UpdateListingPage({ params }: { params: Promise<{ id: st
                     <option key={region} value={region} className="bg-[#120f06] text-neutral-200">{region}</option>
                   ))}
                 </select>
+                {renderFieldError('region')}
               </div>
 
               <div>
                 <label className={labelClasses}>City</label>
                 <select
+                  id="city-input"
                   value={formData.location.city}
-                  onChange={(e) => setFormData(prev => ({
-                    ...prev,
-                    location: { ...prev.location, city: e.target.value }
-                  }))}
+                  aria-invalid={Boolean(getFieldError('city'))}
+                  aria-describedby="city-error"
+                  onChange={(e) => {
+                    markFieldTouched('city');
+                    setFormData(prev => ({
+                      ...prev,
+                      location: { ...prev.location, city: e.target.value }
+                    }));
+                  }}
                   className={inputClasses}
                   required
                 >
@@ -518,6 +673,7 @@ export default function UpdateListingPage({ params }: { params: Promise<{ id: st
                     <option key={city} value={city} className="bg-[#120f06] text-neutral-200">{city}</option>
                   ))}
                 </select>
+                {renderFieldError('city')}
               </div>
 
               <div>
@@ -603,12 +759,17 @@ export default function UpdateListingPage({ params }: { params: Promise<{ id: st
           </div>
 
           {/* Images */}
-          <div className={sectionClasses}>
+          <div id="images-input" className={sectionClasses}>
             <h2 className={sectionTitleClasses}>
               <Upload className="w-5 h-5 text-[#e0bd4c]" />
               Images
             </h2>
             <p className="text-sm text-neutral-500 mb-5">Upload up to 10 images. The first image will be the cover.</p>
+            {visibleImageError && (
+              <p id="images-error" className="mb-4 text-xs text-red-400" aria-live="polite">
+                {visibleImageError}
+              </p>
+            )}
 
             <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
               {existingImages.map((img, index) => (
@@ -668,6 +829,8 @@ export default function UpdateListingPage({ params }: { params: Promise<{ id: st
                     accept="image/*"
                     multiple
                     onChange={handleImageChange}
+                    aria-invalid={Boolean(visibleImageError)}
+                    aria-describedby="images-error"
                     className="hidden"
                   />
                 </label>
@@ -677,6 +840,11 @@ export default function UpdateListingPage({ params }: { params: Promise<{ id: st
 
           {/* Submit */}
           <div className="flex flex-col sm:flex-row justify-end gap-3">
+            {submitBlockMessage && (
+              <p role="alert" className="self-center text-sm text-red-400 sm:mr-auto">
+                Fix this before updating: {submitBlockMessage}
+              </p>
+            )}
             <button
               type="button"
               onClick={() => router.back()}

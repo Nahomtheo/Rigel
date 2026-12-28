@@ -48,9 +48,17 @@ export async function POST(req: NextRequest) {
           }
         } catch (error) {
           console.error("AI chat error:", error);
+          const errText = `${error instanceof Error ? `${error.name} ${error.message}` : String(error)} ${
+            (error as { cause?: { code?: string } })?.cause?.code || ""
+          }`;
+          const isNetworkTimeout = /UND_ERR_CONNECT_TIMEOUT|ConnectTimeoutError|ETIMEDOUT|ECONNRESET|fetch failed/i.test(
+            errText
+          );
           controller.enqueue(
             encoder.encode(
-              "\n\nSorry, something went wrong. Please try again."
+              isNetworkTimeout
+                ? "\n\nPlease connect to the internet and try again."
+                : "\n\nSomething went wrong. Please try again."
             )
           );
         } finally {

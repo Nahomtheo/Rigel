@@ -120,7 +120,7 @@ export default function AiChatWidget() {
             whileHover={{ scale: 1.1 }}
             whileTap={{ scale: 0.9 }}
             onClick={() => setIsOpen(true)}
-            className={`fixed ${mobileBottom} right-4 left-auto md:bottom-8 md:right-8 z-50 w-14 h-14 rounded-full bg-gradient-to-br from-[#C9A227] to-[#a8841a] text-neutral-950 shadow-lg shadow-amber-500/30 flex items-center justify-center hover:shadow-amber-500/50 transition-shadow`}
+            className={`rigel-ai-chat-widget fixed ${mobileBottom} right-4 left-auto md:bottom-8 md:right-8 z-50 w-14 h-14 rounded-full bg-gradient-to-br from-[#C9A227] to-[#a8841a] text-neutral-950 shadow-lg shadow-amber-500/30 flex items-center justify-center hover:shadow-amber-500/50 transition-shadow`}
             aria-label="Open AI Assistant"
           >
             <MessageCircle className="w-6 h-6" />
@@ -136,7 +136,7 @@ export default function AiChatWidget() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
             transition={{ duration: 0.2 }}
-            className={`fixed ${mobileBottom} right-4 left-4 md:bottom-8 md:left-auto md:right-8 z-50 w-auto md:w-[360px] max-w-[calc(100vw-2rem)] ${mobilePanelHeight} rounded-2xl border border-neutral-800 bg-[#0c0a03]/95 backdrop-blur-xl shadow-2xl shadow-black/50 flex flex-col overflow-hidden`}
+            className={`rigel-ai-chat-widget fixed ${mobileBottom} right-4 left-4 md:bottom-8 md:left-auto md:right-8 z-50 w-auto md:w-[360px] max-w-[calc(100vw-2rem)] ${mobilePanelHeight} rounded-2xl border border-neutral-800 bg-[#0c0a03]/95 backdrop-blur-xl shadow-2xl shadow-black/50 flex flex-col overflow-hidden`}
           >
             {/* Header */}
             <div className="flex items-center justify-between px-4 py-3 border-b border-neutral-800 bg-[#141107]/60">
@@ -234,6 +234,7 @@ export default function AiChatWidget() {
               >
                 <input
                   ref={inputRef}
+                  data-ai-chat-input
                   type="text"
                   value={input}
                   onChange={(e) => setInput(e.target.value)}

@@ -5,6 +5,37 @@ import { connectDB } from '@/lib/db';
 import { slugify } from '@/lib/slugify';
 import Listing from '@/models/Listing';
 
+type ListingImageInput = {
+  url?: unknown;
+  publicId?: unknown;
+  public_id?: unknown;
+  publicid?: unknown;
+};
+
+const getImagePublicId = (image: ListingImageInput) =>
+  image.publicId ?? image.public_id ?? image.publicid;
+
+const isAllowedImageUrl = (value: unknown) => {
+  if (typeof value !== 'string') return false;
+
+  try {
+    const url = new URL(value);
+    if (url.protocol !== 'https:') return false;
+    if (url.hostname === 'res.cloudinary.com') return true;
+
+    const r2PublicUrl = process.env.NEXT_PUBLIC_R2_PUBLIC_URL;
+    if (!r2PublicUrl) return false;
+
+    const baseUrl = new URL(r2PublicUrl);
+    if (baseUrl.protocol !== 'https:' || url.origin !== baseUrl.origin) return false;
+
+    const basePath = baseUrl.pathname.replace(/\/+$/, '');
+    return !basePath || url.pathname === basePath || url.pathname.startsWith(`${basePath}/`);
+  } catch {
+    return false;
+  }
+};
+
 export async function POST(request: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
@@ -43,12 +74,11 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       );
     }
-    const validImages = images.every((image: { url?: unknown; publicId?: unknown }) => {
-      if (typeof image?.url !== 'string' || typeof image.publicId !== 'string' || image.publicId.length > 200) return false;
-      try {
-        const url = new URL(image.url);
-        return url.protocol === 'https:' && url.hostname === 'res.cloudinary.com';
-      } catch { return false; }
+    const validImages = images.every((image: ListingImageInput | null) => {
+      const publicId = image ? getImagePublicId(image) : undefined;
+      return Boolean(image &&
+        isAllowedImageUrl(image.url) &&
+        (publicId == null || (typeof publicId === 'string' && publicId.length <= 200)));
     });
     if (!validImages) return NextResponse.json({ success: false, error: 'Invalid listing images' }, { status: 400 });
 
@@ -86,7 +116,10 @@ export async function POST(request: NextRequest) {
         lat: location.lat ?? null,
         lng: location.lng ?? null,
       },
-      images: images,
+      images: images.map((image: ListingImageInput) => ({
+        url: image.url,
+        publicId: getImagePublicId(image),
+      })),
       owner: user._id,
       searchKeywords: Array.isArray(searchKeywords) ? searchKeywords.filter((word: unknown) => typeof word === 'string').slice(0, 30) : [],
       isFeatured: false,
@@ -174,18 +207,17 @@ export async function PUT(request: NextRequest) {
         typeof price !== 'number' || !Number.isFinite(price) || price <= 0 ||
         (discountedPrice != null && (typeof discountedPrice !== 'number' || !Number.isFinite(discountedPrice) || discountedPrice <= 0 || discountedPrice >= price)) || typeof category !== 'string' ||
         !location || typeof location.city !== 'string' || typeof location.region !== 'string' ||
-        !Array.isArray(images) || images.length > 8) {
+        !Array.isArray(images) || images.length > 10) {
       return NextResponse.json(
         { success: false, error: 'Invalid listing details' },
         { status: 400 }
       );
     }
-    const validImages = images.every((image: { url?: unknown; publicId?: unknown }) => {
-      if (typeof image?.url !== 'string' || typeof image.publicId !== 'string' || image.publicId.length > 200) return false;
-      try {
-        const url = new URL(image.url);
-        return url.protocol === 'https:' && url.hostname === 'res.cloudinary.com';
-      } catch { return false; }
+    const validImages = images.every((image: ListingImageInput | null) => {
+      const publicId = image ? getImagePublicId(image) : undefined;
+      return Boolean(image &&
+        isAllowedImageUrl(image.url) &&
+        (publicId == null || (typeof publicId === 'string' && publicId.length <= 200)));
     });
     if (!validImages) return NextResponse.json({ success: false, error: 'Invalid listing images' }, { status: 400 });
   
@@ -234,7 +266,10 @@ export async function PUT(request: NextRequest) {
         lat: location.lat ?? null,
         lng: location.lng ?? null,
       },
-      images: images,
+      images: images.map((image: ListingImageInput) => ({
+        url: image.url,
+        publicId: getImagePublicId(image),
+      })),
       searchKeywords: Array.isArray(searchKeywords) ? searchKeywords.filter((word: unknown) => typeof word === 'string').slice(0, 30) : [],
     }, { new: true, runValidators: true });
 

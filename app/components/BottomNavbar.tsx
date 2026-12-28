@@ -32,6 +32,11 @@ export default function BottomNavbar() {
       element.matches('textarea, [contenteditable="true"], input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"])')
     );
     const applyKeyboardState = (open: boolean) => {
+      const root = document.documentElement;
+      const assistantInputFocused = document.activeElement instanceof HTMLElement &&
+        document.activeElement.matches("[data-ai-chat-input]");
+      root.classList.toggle("mobile-keyboard-open", open);
+      root.classList.toggle("ai-assistant-input-focused", open && assistantInputFocused);
       document.documentElement.style.setProperty(
         "--mobile-bottom-nav-space",
         open ? "0px" : "calc(4rem + env(safe-area-inset-bottom))"
@@ -107,6 +112,7 @@ export default function BottomNavbar() {
       document.removeEventListener("focusout", handleFocusOut);
       document.documentElement.style.removeProperty("--keyboard-inset");
       document.documentElement.style.removeProperty("--mobile-bottom-nav-space");
+      document.documentElement.classList.remove("mobile-keyboard-open", "ai-assistant-input-focused");
       document.body.style.paddingBottom = "";
     };
   }, []);

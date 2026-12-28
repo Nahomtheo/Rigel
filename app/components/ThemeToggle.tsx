@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { useTheme } from "next-themes";
+import { useAppTheme } from "@/app/provider";
 import { MoonIcon, SunIcon } from "@heroicons/react/24/outline";
 
 const subscribe = () => () => {};
@@ -14,7 +14,7 @@ export default function ThemeToggle() {
     getSnapshot,
     getServerSnapshot,
   );
-  const { resolvedTheme, setTheme } = useTheme();
+  const { resolvedTheme, setTheme } = useAppTheme();
 
   if (!mounted) {
     return null;

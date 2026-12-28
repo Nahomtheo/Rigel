@@ -10,4 +10,6 @@ const AdSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+AdSchema.index({ active: 1, createdAt: -1 });
+
 export default mongoose.models.Ad || mongoose.model("Ad", AdSchema);

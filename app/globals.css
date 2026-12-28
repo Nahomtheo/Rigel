@@ -2,6 +2,12 @@
 
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
+@media (max-width: 767px) {
+  html.mobile-keyboard-open:not(.ai-assistant-input-focused) .rigel-ai-chat-widget {
+    display: none !important;
+  }
+}
+
 @layer base {
   * { @apply box-border; }
 

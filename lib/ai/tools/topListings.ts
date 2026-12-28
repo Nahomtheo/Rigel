@@ -1,4 +1,3 @@
-import { SchemaType } from "@google/generative-ai";
 import { connectDB } from "@/lib/db";
 import Listing from "@/models/Listing";
 
@@ -7,20 +6,18 @@ export const topListingsDeclaration = {
   description:
     "Get the highest-rated listings on Rigel Market. Use this when users ask for best listings, top-rated items, most popular, or best deals.",
   parameters: {
-    type: SchemaType.OBJECT,
+    type: "object",
     properties: {
       category: {
-        type: SchemaType.STRING,
-        description:
-          "Filter by category: car, rental, housing, or clothes.",
+        type: "string",
+        description: "Filter by category: car, rental, housing, or clothes.",
       },
       minRating: {
-        type: SchemaType.NUMBER,
-        description:
-          "Minimum average rating threshold (1-5). Default is 3.",
+        type: "number",
+        description: "Minimum average rating threshold (1-5). Default is 3.",
       },
       limit: {
-        type: SchemaType.NUMBER,
+        type: "number",
         description: "1 to 5 results; defaults to 5.",
       },
     },

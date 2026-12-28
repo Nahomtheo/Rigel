@@ -7,12 +7,33 @@ import { connectDB } from "@/lib/db";
 import Listing from "@/models/Listing";
 import mongoose from "mongoose";
 
+type UserListingItem = {
+  _id: string;
+  title: string;
+  price: number;
+  discountedPrice?: number | null;
+  category: string;
+  subcategory?: string;
+  isElectric?: boolean;
+  isFeatured?: boolean;
+  availability?: "active" | "sold" | "rented";
+  location: { city: string; region: string; subcity?: string };
+  images: Array<{ url?: string; publicId?: string } | string>;
+  createdAt: string;
+  owner: string | {
+    _id: string;
+    name?: string;
+    brandName?: string;
+    profileImage?: string | null;
+  } | null;
+};
+
 export default async function UserListing({
   ownerId,
 }: {
   ownerId: string;
 }) {
-  let listingData: any[] = [];
+  let listingData: UserListingItem[] = [];
   if (mongoose.Types.ObjectId.isValid(ownerId)) {
     await connectDB();
     const listings = await Listing.find({ owner: ownerId })
@@ -22,11 +43,11 @@ export default async function UserListing({
       .populate("owner", "name brandName profileImage")
       .lean();
     // Convert ObjectIds and Dates before passing listing props to client components.
-    listingData = JSON.parse(JSON.stringify(listings));
+    listingData = JSON.parse(JSON.stringify(listings)) as UserListingItem[];
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-[var(--page-top)] pb-10">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-[var(--page-top)] pb-40 md:pb-10">
 
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-10 pt-4">
@@ -167,7 +188,7 @@ export default async function UserListing({
           lg:grid-cols-3
         "
       >
-        {listingData.map((item: any) => (
+        {listingData.map((item) => (
           <div
             key={item._id}
             className="
@@ -201,11 +222,15 @@ export default async function UserListing({
               images={item.images}
               createdAt={item.createdAt}
               ownerName={
-                typeof item.owner === "object"
+                typeof item.owner === "object" && item.owner !== null
                   ? item.owner.brandName || item.owner.name
                   : undefined
               }
-              ownerImage={typeof item.owner === "object" ? item.owner.profileImage : undefined}
+              ownerImage={
+                typeof item.owner === "object" && item.owner !== null
+                  ? item.owner.profileImage
+                  : undefined
+              }
             />
 
             {/* Overlay Action Bar */}
@@ -251,11 +276,6 @@ export default async function UserListing({
 
                 <ListingActionMenu
                   id={item._id}
-                  ownerId={
-                    typeof item.owner === "object"
-                      ? item.owner._id
-                      : item.owner
-                  }
                 />
               </div>
             </div>

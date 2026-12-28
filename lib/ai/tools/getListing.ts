@@ -1,15 +1,14 @@
-import { SchemaType } from "@google/generative-ai";
 import { connectDB } from "@/lib/db";
 import Listing from "@/models/Listing";
 
 export const getListingDeclaration = {
   name: "get_listing",
-      description: "Get details for one listing when the user gives its ID.",
+  description: "Get details for one listing when the user gives its ID.",
   parameters: {
-    type: SchemaType.OBJECT,
+    type: "object",
     properties: {
       listingId: {
-        type: SchemaType.STRING,
+        type: "string",
         description: "Listing ID.",
       },
     },

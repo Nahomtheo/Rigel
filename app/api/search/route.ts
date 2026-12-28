@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
+import mongoose from 'mongoose';
 import { authOptions } from '@/lib/auth';
 import { connectDB } from '@/lib/db';
 import Listing from '@/models/Listing';
@@ -146,10 +147,13 @@ export async function GET(request: NextRequest) {
     const skip = (page - 1) * limit;
 
     const session = await getServerSession(authOptions);
-    const currentUser = session?.user?.email
-      ? await User.findOne({ email: session.user.email }).select('_id').lean()
-      : null;
-    const currentUserId = currentUser?._id?.toString();
+    let currentUserId = (session?.user as { id?: string } | undefined)?.id;
+    if (!currentUserId && session?.user?.email) {
+      const currentUser = await User.findOne({ email: session.user.email }).select('_id').lean();
+      currentUserId = currentUser?._id?.toString();
+    } else if (currentUserId && !mongoose.Types.ObjectId.isValid(currentUserId)) {
+      currentUserId = undefined;
+    }
 
     const [rawListings, total] = await Promise.all([
       Listing.find(filter as never)
