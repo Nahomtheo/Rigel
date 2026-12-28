@@ -82,21 +82,55 @@ export async function getInitialListings({
       const owner = item.owner as
         | { _id?: unknown; name?: string; brandName?: string; profileImage?: string; isPremium?: boolean }
         | undefined;
+      const location = item.location as
+        | { city?: string; region?: string; subcity?: string }
+        | undefined;
 
       return {
-        ...(item as unknown as Omit<InitialListing, "_id" | "createdAt" | "images" | "owner">),
         _id: String(item._id),
-        images: Array.isArray(item.images) ? item.images : [],
+        title: String(item.title ?? ""),
+        description: item.description ? String(item.description) : undefined,
+        price: Number(item.price ?? 0),
+        discountedPrice:
+          item.discountedPrice === null || item.discountedPrice === undefined
+            ? null
+            : Number(item.discountedPrice),
+        category: String(item.category ?? ""),
+        subcategory: item.subcategory ? String(item.subcategory) : undefined,
+        isElectric: Boolean(item.isElectric),
+        isFeatured: Boolean(item.isFeatured),
+        availability: item.availability as InitialListing["availability"],
+        location: location
+          ? {
+              city: location.city,
+              region: location.region,
+              subcity: location.subcity,
+            }
+          : undefined,
+        images: (Array.isArray(item.images) ? item.images : [])
+          .map((img: unknown) => {
+            if (typeof img === "string") return img;
+            const image = (img ?? {}) as { url?: string; publicId?: string };
+            return {
+              url: String(image.url ?? ""),
+              ...(image.publicId ? { publicId: String(image.publicId) } : {}),
+            };
+          })
+          .filter((img: unknown): img is string | { url: string; publicId?: string } => {
+            if (typeof img === "string") return img.length > 0;
+            const image = img as { url?: string };
+            return typeof image.url === "string" && image.url.length > 0;
+          }),
         owner: owner
           ? {
-              _id: String(owner._id ?? ""),
               name: owner.name,
               brandName: owner.brandName,
               profileImage: owner.profileImage,
-              isPremium: owner.isPremium,
+              isPremium: Boolean(owner.isPremium),
             }
           : undefined,
         createdAt: new Date(item.createdAt ?? Date.now()).toISOString(),
+        views: Number(item.views ?? 0),
       };
     });
 

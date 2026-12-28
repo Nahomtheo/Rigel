@@ -24,7 +24,7 @@ interface ListingCardProps {
     region: string;
     subcity?: string;
   };
-  images: Array<string | { url: string; publicId?: string }>;
+  images: Array<string | { url?: string; publicId?: string }>;
   viewMode?: 'grid' | 'list';
   createdAt: string;
   ownerName?: string;

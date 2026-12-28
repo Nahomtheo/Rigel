@@ -5,12 +5,14 @@ import { ChevronLeft, ChevronRight, Play } from "lucide-react";
 import Image from "next/image";
 
 type ImageType = {
-  url: string;
+  url?: string;
   publicId?: string;
 };
 
+type SliderImage = string | ImageType;
+
 interface ListingSliderProps {
-  images: ImageType[];
+  images: SliderImage[];
   sizes?: string;
   priority?: boolean;
 }
@@ -75,7 +77,8 @@ export default function ListingSlider({
   }
 
   const file = images[current];
-  const isVideo = /\.(mp4|webm|ogg)$/i.test(file.url);
+  const fileUrl = typeof file === "string" ? file : (file.url ?? "");
+  const isVideo = /\.(mp4|webm|ogg)$/i.test(fileUrl);
 
   const handleDragEnd = (_: unknown, info: { offset: { x: number }; velocity: { x: number } }) => {
     const swipe = info.offset.x;
@@ -125,10 +128,10 @@ export default function ListingSlider({
     className="absolute inset-0 h-full w-full cursor-grab active:cursor-grabbing"
   >
     {isVideo ? (
-      <video src={file.url} controls className="h-full w-full object-cover pointer-events-auto" />
+      <video src={fileUrl} controls className="h-full w-full object-cover pointer-events-auto" />
     ) : (
           <Image
-  src={file.url}
+  src={fileUrl}
   alt="listing"
   fill
   sizes={sizes}
