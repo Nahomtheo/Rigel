@@ -1,331 +1,154 @@
-<!DOCTYPE html>
-
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
-    >
-
-
-<title>Rigel — Offline</title>
-
-<style>
-    * {
-        box-sizing: border-box;
-        margin: 0;
-        padding: 0;
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f7f9">
+  <title>Connection issue | Rigel</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: #f6f7f9;
+      color: #17191d;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
     }
 
-    html,
-    body {
-        width: 100%;
-        height: 100%;
-        overflow: hidden;
-        font-family:
-            -apple-system,
-            BlinkMacSystemFont,
-            "Segoe UI",
-            Roboto,
-            Arial,
-            sans-serif;
-        background: #120B07;
-        color: #F5EFE6;
+    * { box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      margin: 0;
     }
 
     body {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        position: relative;
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      padding: max(24px, env(safe-area-inset-top)) 22px max(24px, env(safe-area-inset-bottom));
+      background: radial-gradient(ellipse at 50% 0%, #fff 0, #f6f7f9 66%);
     }
 
-    /* Background glow */
-    .glow {
-        position: absolute;
-        width: 420px;
-        height: 420px;
-        border-radius: 50%;
-        background: rgba(201, 162, 39, 0.08);
-        filter: blur(70px);
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
+    main {
+      width: min(100%, 390px);
+      padding: 34px 26px 28px;
+      text-align: center;
+      background: #fff;
+      border: 1px solid #e8eaf0;
+      border-radius: 26px;
+      box-shadow: 0 18px 55px rgba(24, 32, 48, .08);
     }
 
-    /* Decorative circles */
-    .circle {
-        position: absolute;
-        border: 1px solid rgba(201, 162, 39, 0.12);
-        border-radius: 50%;
+    .mark {
+      width: 76px;
+      height: 76px;
+      margin: 0 auto 23px;
+      display: grid;
+      place-items: center;
+      border-radius: 24px;
+      background: #fff8e5;
+      color: #b88712;
     }
 
-    .circle.one {
-        width: 320px;
-        height: 320px;
-        top: -100px;
-        right: -100px;
-    }
-
-    .circle.two {
-        width: 250px;
-        height: 250px;
-        bottom: -100px;
-        left: -80px;
-    }
-
-    .container {
-        position: relative;
-        z-index: 5;
-        width: 100%;
-        max-width: 430px;
-        padding: 30px;
-        text-align: center;
-    }
-
-    /* Logo circle */
-    .logo-wrapper {
-        width: 180px;
-        height: 180px;
-        margin: 0 auto 30px;
-
-        border-radius: 50%;
-
-        display: flex;
-        align-items: center;
-        justify-content: center;
-
-        background:
-            radial-gradient(
-                circle at center,
-                #21150D 0%,
-                #160D08 65%,
-                #100905 100%
-            );
-
-        border: 2px solid rgba(201, 162, 39, 0.65);
-
-        box-shadow:
-            0 0 0 8px rgba(201, 162, 39, 0.04),
-            0 0 35px rgba(201, 162, 39, 0.18),
-            inset 0 0 30px rgba(201, 162, 39, 0.08);
-
-        animation: pulse 2.4s ease-in-out infinite;
-    }
-
-    .logo {
-        width: 135px;
-        height: 135px;
-        object-fit: contain;
-
-        animation: zoom 2.4s ease-in-out infinite;
-    }
-
-    @keyframes zoom {
-        0% {
-            transform: scale(0.94);
-        }
-
-        50% {
-            transform: scale(1.06);
-        }
-
-        100% {
-            transform: scale(0.94);
-        }
-    }
-
-    @keyframes pulse {
-        0% {
-            box-shadow:
-                0 0 0 8px rgba(201, 162, 39, 0.04),
-                0 0 25px rgba(201, 162, 39, 0.12),
-                inset 0 0 30px rgba(201, 162, 39, 0.06);
-        }
-
-        50% {
-            box-shadow:
-                0 0 0 14px rgba(201, 162, 39, 0.03),
-                0 0 45px rgba(201, 162, 39, 0.22),
-                inset 0 0 35px rgba(201, 162, 39, 0.10);
-        }
-
-        100% {
-            box-shadow:
-                0 0 0 8px rgba(201, 162, 39, 0.04),
-                0 0 25px rgba(201, 162, 39, 0.12),
-                inset 0 0 30px rgba(201, 162, 39, 0.06);
-        }
-    }
+    .mark svg { width: 38px; height: 38px; }
 
     .brand {
-        font-size: 15px;
-        font-weight: 700;
-        letter-spacing: 5px;
-        color: #C9A227;
-        text-transform: uppercase;
-        margin-bottom: 14px;
+      margin: 0 0 9px;
+      color: #b88712;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .22em;
     }
 
     h1 {
-        font-size: 28px;
-        line-height: 1.2;
-        font-weight: 700;
-        margin-bottom: 12px;
-        color: #F5EFE6;
+      margin: 0;
+      color: #17191d;
+      font-size: 25px;
+      line-height: 1.2;
+      letter-spacing: -.035em;
     }
 
     .message {
-        max-width: 320px;
-        margin: 0 auto 28px;
-
-        font-size: 15px;
-        line-height: 1.6;
-
-        color: rgba(245, 239, 230, 0.65);
+      max-width: 290px;
+      margin: 12px auto 22px;
+      color: #68707e;
+      font-size: 15px;
+      line-height: 1.6;
     }
 
     .status {
-        display: inline-flex;
-        align-items: center;
-        gap: 9px;
-
-        padding: 9px 15px;
-        margin-bottom: 24px;
-
-        border-radius: 999px;
-
-        background: rgba(201, 162, 39, 0.08);
-        border: 1px solid rgba(201, 162, 39, 0.18);
-
-        font-size: 13px;
-        color: #E8D49A;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 24px;
+      padding: 9px 13px;
+      border: 1px solid #eceef2;
+      border-radius: 999px;
+      background: #f8f9fb;
+      color: #606978;
+      font-size: 12px;
+      font-weight: 600;
     }
 
-    .status-dot {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        background: #C9A227;
-
-        box-shadow: 0 0 10px rgba(201, 162, 39, 0.7);
-
-        animation: blink 1.5s ease-in-out infinite;
-    }
-
-    @keyframes blink {
-        0%,
-        100% {
-            opacity: 1;
-        }
-
-        50% {
-            opacity: 0.35;
-        }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #e1a526;
     }
 
     button {
-        width: 100%;
-        max-width: 260px;
-
-        padding: 14px 22px;
-
-        border: none;
-        border-radius: 12px;
-
-        background: linear-gradient(
-            135deg,
-            #C9A227,
-            #E8D49A
-        );
-
-        color: #120B07;
-
-        font-size: 15px;
-        font-weight: 700;
-
-        cursor: pointer;
-
-        box-shadow:
-            0 8px 25px rgba(201, 162, 39, 0.18);
-
-        transition:
-            transform 0.2s ease,
-            box-shadow 0.2s ease;
+      width: 100%;
+      min-height: 50px;
+      border: 0;
+      border-radius: 14px;
+      background: #c99a22;
+      color: #fff;
+      font: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background .15s ease, transform .15s ease;
     }
 
-    button:active {
-        transform: scale(0.97);
-    }
+    button:active { background: #ae8218; transform: scale(.985); }
+    button:focus-visible { outline: 3px solid #e8d49a; outline-offset: 3px; }
 
     .footer {
-        margin-top: 32px;
-
-        font-size: 11px;
-        letter-spacing: 1.5px;
-
-        color: rgba(245, 239, 230, 0.3);
+      margin: 23px 0 0;
+      color: #a0a6b0;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: .12em;
     }
-</style>
 
-
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; }
+    }
+  </style>
 </head>
-
 <body>
-
-
-<div class="glow"></div>
-
-<div class="circle one"></div>
-<div class="circle two"></div>
-
-<main class="container">
-
-    <div class="logo-wrapper">
-        <img
-            src="RIGELLOG.png"
-            alt="Rigel"
-            class="logo"
-        >
+  <main>
+    <div class="mark" aria-hidden="true">
+      <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12.5 26.5a9 9 0 0 1 0-13m15 0a9 9 0 0 1 0 13M16.8 22.7a4.2 4.2 0 0 1 0-5.4m6.4 0a4.2 4.2 0 0 1 0 5.4M20 20h.01" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="m9 31 22-22" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+      </svg>
     </div>
-
-    <div class="brand">
-        RIGEL
-    </div>
-
-    <h1>
-        You're offline
-    </h1>
-
-    <p class="message">
-        We can't connect to Rigel right now.
-        Please check your internet connection and try again.
-    </p>
-
-    <div class="status">
-        <span class="status-dot"></span>
-        No internet connection
-    </div>
-
-    <br>
-
-    <button onclick="tryAgain()">
-        Try Again
-    </button>
-
-    <div class="footer">
-        CAR RENTAL &amp; APPARTEMENT
-    </div>
-
-</main>
-
-<script>
+    <p class="brand">RIGEL</p>
+    <h1>Unable to connect</h1>
+    <p class="message">Rigel couldn’t load right now. Check your connection, then try again.</p>
+    <div class="status"><span class="dot" aria-hidden="true"></span>Connection unavailable</div>
+    <button type="button" onclick="tryAgain()">Try again</button>
+    <p class="footer">RIGEL MARKET</p>
+  </main>
+  <script>
     function tryAgain() {
-        window.location.href = "https://rigelcars.com";
+      window.location.href = "https://rigelcars.com";
     }
-</script>
-
-
+  </script>
 </body>
 </html>

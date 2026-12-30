@@ -1,4 +1,4 @@
-package com.rigelcars.app;
+package com.philly.rigel;
 
 import android.os.Bundle;
 import android.webkit.WebResourceError;
