@@ -3,6 +3,8 @@ import { connectDB } from "@/lib/db";
 import Listing from "@/models/Listing";
 import User from "@/models/User";
 
+export const dynamic = "force-dynamic";
+
 export default async function AnalyticsPage() {
   await connectDB();
 

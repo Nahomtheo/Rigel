@@ -5,6 +5,8 @@ import { authOptions } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
 import AccountDeletionRequest from "@/models/AccountDeletionRequest";
 
+export const dynamic = "force-dynamic";
+
 type DeletionRequest = {
   _id: { toString(): string };
   email: string;

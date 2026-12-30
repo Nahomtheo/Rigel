@@ -18,6 +18,17 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
+  useEffect(() => {
+    const authError = new URLSearchParams(window.location.search).get("error");
+    if (authError) {
+      setError(
+        authError === "AccessDenied"
+          ? "Access denied. Please try another account."
+          : "Unable to sign in right now. Please try again."
+      );
+    }
+  }, []);
+
   const { data: session, status } = useSession();
 
   // Redirect already authenticated users

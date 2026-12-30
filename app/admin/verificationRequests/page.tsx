@@ -2,6 +2,8 @@ import Link from "next/link";
 import { connectDB } from "@/lib/db";
 import User from "@/models/User";
 
+export const dynamic = "force-dynamic";
+
 type VerificationUser = {
   _id: { toString(): string };
   name?: string;

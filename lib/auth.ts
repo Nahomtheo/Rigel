@@ -14,6 +14,11 @@ type AuthUser = {
 };
 
 export const authOptions: NextAuthOptions = {
+  pages: {
+    signIn: "/login",
+    error: "/login",
+  },
+
   session: {
     strategy: "jwt",
     maxAge: 60 * 60 * 24 * 7,
@@ -76,7 +81,6 @@ export const authOptions: NextAuthOptions = {
           const newUser = await User.create({
             email,
             name: user.name,
-            profileImage: user.image || undefined,
             isVerified: true,
             role: "user",
           });
@@ -88,9 +92,6 @@ export const authOptions: NextAuthOptions = {
             existing.isVerified = true;
             existing.otp = undefined;
             existing.verificationExpiresAt = undefined;
-            if (!existing.profileImage && user.image) {
-              existing.profileImage = user.image;
-            }
             await existing.save();
           }
           authUser.id = existing._id.toString();

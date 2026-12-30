@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { signIn } from "next-auth/react";
 import Link from "next/link";
 
@@ -15,6 +15,17 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    const authError = new URLSearchParams(window.location.search).get("error");
+    if (authError) {
+      setError(
+        authError === "AccessDenied"
+          ? "Access denied. Please try another account."
+          : "Unable to sign in right now. Please try again."
+      );
+    }
+  }, []);
 
   async function handleGoogleLogin() {
     if (loading) return;

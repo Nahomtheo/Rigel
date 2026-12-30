@@ -3,6 +3,8 @@ import { connectDB } from "@/lib/db";
 import Listing from "@/models/Listing";
 import ListingActions from "./ListingActions";
 
+export const dynamic = "force-dynamic";
+
 type AdminListing = {
   _id: { toString(): string };
   title?: string;

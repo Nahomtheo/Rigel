@@ -2,6 +2,8 @@ import Link from "next/link";
 import { connectDB } from "@/lib/db";
 import User from "@/models/User";
 import Listing from "@/models/Listing";
+
+export const dynamic = "force-dynamic";
 import {
   BadgeCheck,
   BarChart3,
