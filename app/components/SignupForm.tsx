@@ -169,7 +169,7 @@ export default function SignupForm() {
           <div>
             <label className="block text-xs font-semibold text-[var(--soft)] mb-1.5">
               <User className="inline w-3.5 h-3.5 mr-1 text-[var(--main)]" />
-              Full Name
+              Full Name <span className="text-red-400">*</span>
             </label>
             <input
               id="name-input"
@@ -185,6 +185,7 @@ export default function SignupForm() {
               className="w-full px-3.5 py-2.5 text-sm"
               required
             />
+            <p className="mt-1 text-xs text-[var(--soft)]">Required. Enter your full name.</p>
             {renderFieldError('name')}
           </div>
 
@@ -205,7 +206,7 @@ export default function SignupForm() {
           <div>
             <label className="block text-xs font-semibold text-[var(--soft)] mb-1.5">
               <Mail className="inline w-3.5 h-3.5 mr-1 text-[var(--main)]" />
-              Email Address
+              Email Address <span className="text-red-400">*</span>
             </label>
             <input
               id="email-input"
@@ -221,13 +222,14 @@ export default function SignupForm() {
               className="w-full px-3.5 py-2.5 text-sm"
               required
             />
+            <p className="mt-1 text-xs text-[var(--soft)]">Required. Enter a valid email address for verification.</p>
             {renderFieldError('email')}
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-[var(--soft)] mb-1.5">
               <Phone className="inline w-3.5 h-3.5 mr-1 text-[var(--main)]" />
-              Phone Number
+              Phone Number <span className="text-red-400">*</span>
             </label>
             <div className="flex gap-2">
               <select
@@ -261,13 +263,14 @@ export default function SignupForm() {
                 required
               />
             </div>
+            <p className="mt-1 text-xs text-[var(--soft)]">Required. Must contain 7 to 15 digits.</p>
             {renderFieldError('phone')}
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-[var(--soft)] mb-1.5">
               <Lock className="inline w-3.5 h-3.5 mr-1 text-[var(--main)]" />
-              Password
+              Password <span className="text-red-400">*</span>
             </label>
             <div className="relative">
               <input
@@ -295,13 +298,14 @@ export default function SignupForm() {
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
+              <p className="mt-1 text-xs text-[var(--soft)]">Required. Password must contain at least 8 characters.</p>
               {renderFieldError('password')}
             </div>
 
           <div>
             <label className="block text-xs font-semibold text-[var(--soft)] mb-1.5">
               <Lock className="inline w-3.5 h-3.5 mr-1 text-[var(--main)]" />
-              Confirm Password
+              Confirm Password <span className="text-red-400">*</span>
             </label>
             <input
               id="confirmPassword-input"
@@ -318,6 +322,7 @@ export default function SignupForm() {
               minLength={8}
               required
             />
+            <p className="mt-1 text-xs text-[var(--soft)]">Required. Must match the password above.</p>
             {renderFieldError('confirmPassword')}
           </div>
 

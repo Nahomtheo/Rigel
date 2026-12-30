@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin-auth";
 import Listing from "@/models/Listing";
+import { deleteR2Images } from "@/lib/delete-r2";
 
 type ListingParams = {
   params: Promise<{ listingID: string }>;
@@ -62,6 +63,7 @@ export async function DELETE(_req: Request, { params }: ListingParams) {
     if (!listing) {
       return NextResponse.json({ error: "Listing not found" }, { status: 404 });
     }
+    await deleteR2Images(listing.images || []);
 
     return NextResponse.json({ message: "Listing deleted" });
   } catch {

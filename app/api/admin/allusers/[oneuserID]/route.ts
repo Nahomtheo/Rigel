@@ -3,6 +3,7 @@ import Listing from "@/models/Listing";
 import {NextResponse} from "next/server";
 import {connectDB} from "@/lib/db";
 import { requireAdmin } from "@/lib/admin-auth";
+import { deleteR2Images, deleteR2Object } from "@/lib/delete-r2";
 
 type UserParams = {
     params: Promise<{ oneuserID: string }>;
@@ -42,7 +43,11 @@ export async function PUT(req:Request ,{params}: UserParams) {
             user.isBanned=ban
         }
         if (deletecontent){
-            await Listing.deleteMany({ owner: user._id })
+            const listings = await Listing.find({ owner: user._id }).select('images').lean();
+            await Listing.deleteMany({ owner: user._id });
+            await deleteR2Images(listings.flatMap((listing) => listing.images || []));
+            await deleteR2Object(user.profileImage);
+            await deleteR2Object(user.verification?.document?.publicId || user.verification?.document?.url);
         }
         if(documentVerification && ["approved", "rejected", "pending"].includes(documentVerification)){
             user.verification.status=documentVerification

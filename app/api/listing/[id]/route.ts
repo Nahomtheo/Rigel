@@ -2,6 +2,7 @@ import { connectDB } from "@/lib/db";
 import Listing from "@/models/Listing";
 import User from "@/models/User";
 import cloudinary from "@/lib/cloudinary";
+import { deleteR2Images } from "@/lib/delete-r2";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { slugify } from "@/lib/slugify";
@@ -41,6 +42,7 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
     if (!listing.owner.equals(user._id) && !isAdmin) return Response.json({ error: "Forbidden" }, { status: 403 });
 
     await Listing.deleteOne({ _id: listing._id });
+    await deleteR2Images(listing.images || []);
     await Promise.allSettled((listing.images || []).map((image: { publicId?: string }) => image.publicId ? cloudinary.uploader.destroy(image.publicId) : Promise.resolve()));
     return Response.json({ message: "Listing deleted successfully" });
   } catch {

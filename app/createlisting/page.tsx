@@ -119,8 +119,8 @@ export default function CreateListingPage() {
   };
 
   const validationErrors: Record<string, string> = {};
-  if (formData.title.trim().length < 3) {
-    validationErrors.title = 'Title must be at least 3 characters.';
+  if (formData.title.trim().length <= 3) {
+    validationErrors.title = 'Title must contain more than 3 characters.';
   } else if (formData.title.length > 120) {
     validationErrors.title = 'Title must be 120 characters or fewer.';
   }
@@ -329,7 +329,7 @@ export default function CreateListingPage() {
         <form onSubmit={handleSubmit} noValidate className="space-y-8">
           {/* Category Selection */}
           <div className="bg-[#18130e] rounded-xl border border-amber-900/30 p-6 shadow-xl">
-            <h2 className="text-xl font-semibold text-amber-100 mb-4">Category</h2>
+            <h2 className="text-xl font-semibold text-amber-100 mb-4">Category <span className="text-red-400">*</span></h2>
             <details id="category-input" className="group relative">
               <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 rounded-xl border border-amber-900/30 bg-[#211a14] px-3 py-2.5 transition-colors hover:border-amber-700/50 focus:outline-none focus:ring-2 focus:ring-amber-500 [&::-webkit-details-marker]:hidden">
                 {formData.category ? (
@@ -385,12 +385,13 @@ export default function CreateListingPage() {
                 })}
               </div>
             </details>
+            <p className="mt-1 text-xs text-stone-400">Required. Choose a category.</p>
             {renderFieldError('category')}
 
             {formData.category && (
               <div className="mt-6">
                 <label className="block text-sm font-medium text-amber-200/80 mb-2">
-                  Subcategory
+                  Subcategory <span className="text-red-400">*</span>
                 </label>
                 <select
                   id="subcategory-input"
@@ -411,6 +412,7 @@ export default function CreateListingPage() {
                     </option>
                   ))}
                 </select>
+                <p className="mt-1 text-xs text-stone-400">Required. Choose a subcategory for your selected category.</p>
                 {renderFieldError('subcategory')}
 
                 {/* Electric Vehicle Toggle */}
@@ -438,8 +440,8 @@ export default function CreateListingPage() {
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-amber-200/80 mb-2">
-                  <Tag className="inline w-4 h-4 mr-1 text-amber-400/70" />
-                  Title
+                  <                  Tag className="inline w-4 h-4 mr-1 text-amber-400/70" />
+                  Title <span className="text-red-400">*</span>
                 </label>
                 <input
                   id="title-input"
@@ -455,12 +457,13 @@ export default function CreateListingPage() {
                   className="w-full px-4 py-3 bg-[#211a14] border border-amber-900/30 text-stone-100 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition-all placeholder:text-stone-500"
                   required
                 />
+                <p className="mt-1 text-xs text-stone-400">Required. Must contain more than 3 characters (max 120).</p>
                 {renderFieldError('title')}
               </div>
               <div>
                 <label className="block text-sm font-medium text-amber-200/80 mb-2">
-                  <FileText className="inline w-4 h-4 mr-1 text-amber-400/70" />
-                  Description
+                  <                  FileText className="inline w-4 h-4 mr-1 text-amber-400/70" />
+                  Description <span className="text-red-400">*</span>
                 </label>
                 <textarea
                   id="description-input"
@@ -476,13 +479,14 @@ export default function CreateListingPage() {
                   className="w-full px-4 py-3 bg-[#211a14] border border-amber-900/30 text-stone-100 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition-all placeholder:text-stone-500 resize-none"
                   required
                 />
+                <p className="mt-1 text-xs text-stone-400">Required. Must contain at least 5 characters (max 5,000).</p>
                 {renderFieldError('description')}
               </div>
 
               <div>
                 <label className="block text-sm font-medium text-amber-200/80 mb-2">
                   <DollarSign className="inline w-4 h-4 mr-1 text-amber-400/70" />
-                  {formData.category === 'rental' ? 'Rental rate (ETB)' : 'Sale price (ETB)'}
+                  {formData.category === 'rental' ? 'Rental rate (ETB)' : 'Sale price (ETB)'} <span className="text-red-400">*</span>
                 </label>
                 <input
                   id="price-input"
@@ -499,6 +503,7 @@ export default function CreateListingPage() {
                   className="w-full px-4 py-3 bg-[#211a14] border border-amber-900/30 text-stone-100 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition-all placeholder:text-stone-500"
                   required
                 />
+                <p className="mt-1 text-xs text-stone-400">Required. Must be greater than 0.</p>
                 {renderFieldError('price')}
               </div>
               <div>
@@ -534,9 +539,8 @@ export default function CreateListingPage() {
                   placeholder="Leave blank for no discount"
                   className="w-full px-4 py-3 bg-[#211a14] border border-amber-900/30 text-stone-100 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition-all placeholder:text-stone-500"
                 />
-                {renderFieldError('discountedPrice') || (
-                  <p className="mt-1 text-xs text-stone-400">Enter a price lower than the regular price to show a discount.</p>
-                )}
+                <p className="mt-1 text-xs text-stone-400">Optional. Must be greater than 0 and lower than the regular price to show a discount.</p>
+                {renderFieldError('discountedPrice')}
               </div>
             </div>
           </div>
@@ -549,7 +553,7 @@ export default function CreateListingPage() {
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-amber-200/80 mb-2">Region</label>
+                <label className="block text-sm font-medium text-amber-200/80 mb-2">Region <span className="text-red-400">*</span></label>
                 <select
                   id="region-input"
                   value={formData.location.region}
@@ -571,11 +575,12 @@ export default function CreateListingPage() {
                     <option key={region} value={region} className="text-stone-100 bg-[#18130e]">{region}</option>
                   ))}
                 </select>
+                <p className="mt-1 text-xs text-stone-400">Required. Choose a region.</p>
                 {renderFieldError('region')}
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-amber-200/80 mb-2">City</label>
+                <label className="block text-sm font-medium text-amber-200/80 mb-2">City <span className="text-red-400">*</span></label>
                 <select
                   id="city-input"
                   value={formData.location.city}
@@ -596,6 +601,7 @@ export default function CreateListingPage() {
                     <option key={city} value={city} className="text-stone-100 bg-[#18130e]">{city}</option>
                   ))}
                 </select>
+                <p className="mt-1 text-xs text-stone-400">Required. Choose a city in the selected region.</p>
                 {renderFieldError('city')}
               </div>
 
@@ -666,8 +672,8 @@ export default function CreateListingPage() {
 
           {/* Images */}
           <div className="bg-[#18130e] rounded-xl border border-amber-900/30 p-6 shadow-xl">
-            <h2 className="text-xl font-semibold text-amber-100 mb-2">Images</h2>
-            <p className="text-sm text-stone-400 mb-4">Upload up to 8 images. First image will be the cover.</p>
+            <h2 className="text-xl font-semibold text-amber-100 mb-2">Images <span className="text-red-400">*</span></h2>
+            <p className="text-sm text-stone-400 mb-4">Required. Upload 1 to 8 images. First image will be the cover.</p>
             {(imagesTouched || submitAttempted) && imageInputError && (
               <p className="mb-3 text-xs text-red-400" aria-live="polite">{imageInputError}</p>
             )}

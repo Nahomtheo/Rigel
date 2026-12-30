@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import mongoose from 'mongoose';
 import cloudinary from '@/lib/cloudinary';
+import { deleteR2Images } from '@/lib/delete-r2';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { connectDB } from '@/lib/db';
@@ -113,6 +114,7 @@ export async function DELETE(
         await cloudinary.uploader.destroy(image.publicId);
       }
     }
+     await deleteR2Images(listing.images || []);
 
     // Increment view count
     await Listing.findByIdAndDelete(listingid.id);

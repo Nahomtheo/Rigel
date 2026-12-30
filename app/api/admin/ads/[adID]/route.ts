@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin-auth";
 import Ad from "@/models/Ad";
+import { deleteR2Object } from "@/lib/delete-r2";
 
 type AdParams = {
   params: Promise<{ adID: string }>;
@@ -54,6 +55,7 @@ export async function DELETE(_req: Request, { params }: AdParams) {
     if (!ad) {
       return NextResponse.json({ error: "Ad not found" }, { status: 404 });
     }
+    await deleteR2Object(ad.image);
 
     return NextResponse.json({ message: "Ad deleted" });
   } catch {

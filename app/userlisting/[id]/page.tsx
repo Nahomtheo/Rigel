@@ -111,8 +111,8 @@ export default function UpdateListingPage({ params }: { params: Promise<{ id: st
   });
 
   const validationErrors: Record<string, string> = {};
-  if (formData.title.trim().length < 3) {
-    validationErrors.title = 'Enter a title with at least 3 characters.';
+  if (formData.title.trim().length <= 3) {
+    validationErrors.title = 'Title must contain more than 3 characters.';
   } else if (formData.title.length > 120) {
     validationErrors.title = 'Keep the title to 120 characters or fewer.';
   }

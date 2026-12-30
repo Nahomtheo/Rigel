@@ -65,7 +65,7 @@ export async function POST(request: NextRequest) {
       searchKeywords,
     } = body;
     let fieldError: string | null = null;
-    if (typeof title !== 'string' || title.trim().length < 3 || title.length > 120) fieldError = 'Title must be between 3 and 120 characters';
+    if (typeof title !== 'string' || title.trim().length <= 3 || title.length > 120) fieldError = 'Title must contain more than 3 characters and be 120 characters or fewer';
     else if (typeof description !== 'string' || description.trim().length < 5 || description.length > 5000) fieldError = 'Description must be between 5 and 5,000 characters';
     else if (typeof price !== 'number' || !Number.isFinite(price) || price <= 0) fieldError = 'Enter a price greater than 0';
     else if (discountedPrice != null && (typeof discountedPrice !== 'number' || !Number.isFinite(discountedPrice) || discountedPrice <= 0 || discountedPrice >= price)) fieldError = 'Discounted price must be greater than 0 and lower than the regular price';
@@ -211,7 +211,7 @@ export async function PUT(request: NextRequest) {
       searchKeywords,
     } = body;
     let fieldError: string | null = null;
-    if (typeof title !== 'string' || title.trim().length < 3 || title.length > 120) fieldError = 'Title must be between 3 and 120 characters';
+    if (typeof title !== 'string' || title.trim().length <= 3 || title.length > 120) fieldError = 'Title must contain more than 3 characters and be 120 characters or fewer';
     else if (typeof description !== 'string' || description.trim().length < 5 || description.length > 5000) fieldError = 'Description must be between 5 and 5,000 characters';
     else if (typeof price !== 'number' || !Number.isFinite(price) || price <= 0) fieldError = 'Enter a price greater than 0';
     else if (discountedPrice != null && (typeof discountedPrice !== 'number' || !Number.isFinite(discountedPrice) || discountedPrice <= 0 || discountedPrice >= price)) fieldError = 'Discounted price must be greater than 0 and lower than the regular price';
