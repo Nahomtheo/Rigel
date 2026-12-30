@@ -80,8 +80,8 @@ export default function CreateListingPage() {
   const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
 
-    if (files.length + images.length > 10) {
-      alert("Maximum 10 images allowed");
+    if (files.length + images.length > 8) {
+      alert("Maximum 8 images allowed");
       return;
     }
 
@@ -132,14 +132,17 @@ export default function CreateListingPage() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          files: images.map((file: any) => ({
+          folder: "listings",
+          files: images.map((file: File) => ({
             name: file.name,
             type: file.type,
+            size: file.size,
           })),
         }),
       });
 
       const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || 'Could not prepare image upload');
 
       const allImg = await Promise.all(
         data.data.map(
@@ -164,7 +167,7 @@ export default function CreateListingPage() {
 
             return {
               url: `${process.env.NEXT_PUBLIC_R2_PUBLIC_URL}/${img.key}`,
-              publicid: img.key,
+              publicId: img.key,
             };
           }
         )
@@ -531,7 +534,7 @@ export default function CreateListingPage() {
           {/* Images */}
           <div className="bg-[#18130e] rounded-xl border border-amber-900/30 p-6 shadow-xl">
             <h2 className="text-xl font-semibold text-amber-100 mb-2">Images</h2>
-            <p className="text-sm text-stone-400 mb-4">Upload up to 10 images. First image will be the cover.</p>
+            <p className="text-sm text-stone-400 mb-4">Upload up to 8 images. First image will be the cover.</p>
             
             <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
               {imagePreviews.map((preview, index) => (
@@ -557,7 +560,7 @@ export default function CreateListingPage() {
                 </div>
               ))}
               
-              {images.length < 10 && (
+              {images.length < 8 && (
                 <label className="aspect-square rounded-lg border-2 border-dashed border-amber-900/40 bg-[#211a14]/60 flex flex-col items-center justify-center cursor-pointer hover:border-amber-500/60 hover:bg-[#282018] transition-colors">
                   <Upload className="w-8 h-8 text-amber-400/60 mb-2" />
                   <span className="text-sm text-stone-300 font-medium">Upload</span>

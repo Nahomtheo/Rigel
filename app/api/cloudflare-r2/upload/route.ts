@@ -16,9 +16,10 @@ export async function POST(req: Request) {
 
   try {
     const { files, folder } = await req.json();
-    const uploadFolder = folder === "profiles" ? "profiles" : folder === "verification" ? "verification" : null;
+    const uploadFolder = folder === "profiles" ? "profiles" : folder === "verification" ? "verification" : folder === "listings" ? "listings" : null;
     const maxBytes = uploadFolder === "profiles" ? 5 * 1024 * 1024 : 10 * 1024 * 1024;
-    if (!uploadFolder || !Array.isArray(files) || files.length < 1 || files.length > 4 || (uploadFolder === "profiles" && files.length !== 1)) {
+    const maxFiles = uploadFolder === "profiles" ? 1 : uploadFolder === "listings" ? 8 : 4;
+    if (!uploadFolder || !Array.isArray(files) || files.length < 1 || files.length > maxFiles || (uploadFolder === "profiles" && files.length !== 1)) {
       return NextResponse.json({ error: "Invalid upload request" }, { status: 400 });
     }
 
