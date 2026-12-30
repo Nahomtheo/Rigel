@@ -95,7 +95,7 @@ export default function CreateListing({ id }: { id: string }) {
   };
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-8">
+    <div className="max-w-3xl mx-auto px-4 pt-8 pb-28 md:pb-24">
       {/* Header */}
       <div className="mb-8">
         <h1 className="text-3xl font-extrabold text-black mb-2">Create New Listing</h1>

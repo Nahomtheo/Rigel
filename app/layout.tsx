@@ -105,7 +105,7 @@ export default function RootLayout({
       className={`${figtree.variable} ${bricolageGrotesque.variable} h-full antialiased scroll-smooth`}
       suppressHydrationWarning
     >
-      <body className="min-h-full flex flex-col bg-transparent text-[var(--ink)] pb-[var(--mobile-bottom-nav-space)] md:pb-0 selection:bg-[var(--main)]/30 selection:text-[var(--on)]">
+      <body className="min-h-full flex flex-col overflow-x-hidden bg-transparent text-[var(--ink)] pb-[var(--mobile-bottom-nav-space)] md:pb-0 selection:bg-[var(--main)]/30 selection:text-[var(--on)]">
         <script
           dangerouslySetInnerHTML={{
             __html: `try{var t=localStorage.getItem('theme');document.documentElement.dataset.theme=t==='light'||t==='dark'?t:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch{document.documentElement.dataset.theme=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}`,

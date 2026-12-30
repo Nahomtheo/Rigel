@@ -330,6 +330,7 @@ interface Listing {
   };
   createdAt: string;
   views: number;
+  likesCount?: number;
 }
 
 const scrollFadeUp = {
@@ -704,9 +705,10 @@ export default function HomeContent({
                     location={listing.location}
                     images={listing.images}
                     createdAt={listing.createdAt}
-                    ownerName={listing.owner.brandName || listing.owner.name}
-                    ownerImage={listing.owner.profileImage}
+                    ownerName={listing.owner?.brandName || listing.owner?.name}
+                    ownerImage={listing.owner?.profileImage}
                     initialLiked={Boolean(listing.isLiked)}
+                    initialLikesCount={listing.likesCount ?? 0}
                     viewMode="grid"
                   />
                 </Link>
@@ -742,8 +744,8 @@ export default function HomeContent({
           transition={{ type: 'spring', stiffness: 50 }}
           className="bg-[#120f06]/70 backdrop-blur-xl rounded-2xl border border-neutral-800/80 p-4 mb-12 shadow-lg shadow-black/30 flex flex-col md:flex-row items-center justify-between gap-4"
         >
-          <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
-            <div className="flex items-center gap-2 px-3 py-1.5 bg-[#0c0a03]/60 rounded-xl text-[#e0bd4c] text-xs font-medium border border-[#C9A227]/20">
+          <div className="flex flex-nowrap items-center gap-2 w-full md:w-auto overflow-x-auto pb-1 md:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div className="shrink-0 flex items-center gap-2 px-3 py-1.5 bg-[#0c0a03]/60 rounded-xl text-[#e0bd4c] text-xs font-medium border border-[#C9A227]/20">
               <SlidersHorizontal className="w-3.5 h-3.5" />
               <span>Filters</span>
             </div>
@@ -881,9 +883,10 @@ export default function HomeContent({
                       location={listing.location}
                       images={listing.images}
                       createdAt={listing.createdAt}
-                    ownerName={listing.owner.brandName || listing.owner.name}
-                    ownerImage={listing.owner.profileImage}
+                    ownerName={listing.owner?.brandName || listing.owner?.name}
+                    ownerImage={listing.owner?.profileImage}
                       initialLiked={Boolean(listing.isLiked)}
+                      initialLikesCount={listing.likesCount ?? 0}
                       viewMode={viewMode}
                     />
                   </Link>

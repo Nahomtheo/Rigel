@@ -44,12 +44,12 @@
   }
 
   html {
-    @apply scroll-smooth h-full;
+    @apply scroll-smooth h-full overflow-x-hidden;
     background: var(--bg);
   }
 
   body {
-    @apply antialiased min-h-full;
+    @apply antialiased min-h-full overflow-x-hidden;
     background-color: var(--bg);
     background-image:
       radial-gradient(circle at 0% 0%, color-mix(in srgb, var(--main) 34%, transparent), transparent 38%),

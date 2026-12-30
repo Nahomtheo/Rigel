@@ -31,6 +31,7 @@ interface ListingCardProps {
   ownerName?: string;
   ownerImage?: string | null;
   initialLiked?: boolean;
+  initialLikesCount?: number;
 }
 
 const categoryIcons = {
@@ -83,8 +84,10 @@ export default function ListingCard({
   ownerName,
   ownerImage,
   initialLiked = false,
+  initialLikesCount = 0,
 }: ListingCardProps) {
   const [isLiked, setIsLiked] = useState(initialLiked);
+  const [likesCount, setLikesCount] = useState(initialLikesCount);
   const [likePending, setLikePending] = useState(false);
 
   const handleToggleLike = async (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -93,18 +96,25 @@ export default function ListingCard({
     if (likePending) return;
 
     const nextLiked = !isLiked;
+    const prevCount = likesCount;
     setIsLiked(nextLiked);
+    setLikesCount(Math.max(0, prevCount + (nextLiked ? 1 : -1)));
     setLikePending(true);
     try {
       const res = await fetch(`/api/listings/${id}/like`, { method: 'POST' });
       const data = await res.json();
       if (!res.ok || !data.success) {
         setIsLiked(!nextLiked);
+        setLikesCount(prevCount);
       } else {
         setIsLiked(Boolean(data.data?.liked));
+        if (typeof data.data?.likesCount === 'number') {
+          setLikesCount(data.data.likesCount);
+        }
       }
     } catch {
       setIsLiked(!nextLiked);
+      setLikesCount(prevCount);
     } finally {
       setLikePending(false);
     }
@@ -191,14 +201,17 @@ export default function ListingCard({
           <button
             onClick={handleToggleLike}
             disabled={likePending}
-            className="p-2 bg-[var(--card)]/90 border border-[var(--line)] rounded-full hover:scale-110 active:scale-95 transition-all shadow-md"
+            className="px-2.5 py-1.5 bg-[var(--card)]/90 border border-[var(--line)] rounded-full hover:scale-105 active:scale-95 transition-all shadow-md inline-flex items-center gap-1"
             aria-label={isLiked ? 'Unlike listing' : 'Like listing'}
           >
             <Heart
               className={`w-3.5 h-3.5 transition-colors ${
-                isLiked ? 'fill-red-500 text-red-500' : 'text-gray-500 dark:text-gray-400'
+                isLiked ? 'fill-red-500 text-red-500' : 'text-[var(--soft)]'
               }`}
             />
+            <span className="text-[11px] font-semibold text-[var(--ink)] tabular-nums">
+              {likesCount}
+            </span>
           </button>
         </div>
 

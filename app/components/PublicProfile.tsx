@@ -38,6 +38,7 @@ interface PublicListing {
   images: { url: string; publicId: string }[];
   createdAt: string;
   views?: number;
+  likesCount?: number;
 }
 
 export default function PublicProfile({
@@ -190,6 +191,7 @@ export default function PublicProfile({
               ownerName={user.name}
               ownerImage={user.profileImage}
               initialLiked={Boolean(item.isLiked)}
+              initialLikesCount={item.likesCount ?? 0}
             />
           </Link>
         ))}

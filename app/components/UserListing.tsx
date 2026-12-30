@@ -17,6 +17,7 @@ type UserListingItem = {
   isElectric?: boolean;
   isFeatured?: boolean;
   availability?: "active" | "sold" | "rented";
+  likesCount?: number;
   location: { city: string; region: string; subcity?: string };
   images: Array<{ url?: string; publicId?: string } | string>;
   createdAt: string;
@@ -37,7 +38,7 @@ export default async function UserListing({
   if (mongoose.Types.ObjectId.isValid(ownerId)) {
     await connectDB();
     const listings = await Listing.find({ owner: ownerId })
-      .select("title price discountedPrice category subcategory isElectric isFeatured availability location images createdAt owner status")
+      .select("title price discountedPrice category subcategory isElectric isFeatured availability location images createdAt owner status likesCount")
       .sort({ createdAt: -1 })
       .limit(100)
       .populate("owner", "name brandName profileImage")
@@ -221,6 +222,7 @@ export default async function UserListing({
               location={item.location}
               images={item.images}
               createdAt={item.createdAt}
+              initialLikesCount={item.likesCount ?? 0}
               ownerName={
                 typeof item.owner === "object" && item.owner !== null
                   ? item.owner.brandName || item.owner.name

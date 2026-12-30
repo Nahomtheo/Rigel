@@ -235,7 +235,7 @@ export default function CreateListingPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0d0a08] text-stone-100 pt-[var(--page-top)] pb-8">
+    <div className="min-h-screen bg-[#0d0a08] text-stone-100 pt-[var(--page-top)] pb-28 md:pb-24">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="mb-8">
           <h1 className="text-3xl font-extrabold text-amber-50">Create New Listing</h1>

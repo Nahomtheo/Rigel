@@ -5,6 +5,8 @@ import { connectDB } from "@/lib/db";
 import User from "@/models/User";
 import { resend } from "@/lib/resend";
 
+const TEN_MINUTES_MS = 10 * 60 * 1000;
+
 export async function POST(request: NextRequest) {
   try {
     await connectDB();
@@ -44,14 +46,24 @@ export async function POST(request: NextRequest) {
 
     const existingUser = await User.findOne({ email });
     if (existingUser) {
-      return NextResponse.json(
-        { success: false, error: "User already exists with this email" },
-        { status: 400 }
-      );
+      const isExpiredUnverified =
+        !existingUser.isVerified &&
+        existingUser.verificationExpiresAt &&
+        new Date(existingUser.verificationExpiresAt) <= new Date();
+
+      if (isExpiredUnverified) {
+        await User.deleteOne({ _id: existingUser._id });
+      } else {
+        return NextResponse.json(
+          { success: false, error: "User already exists with this email" },
+          { status: 400 }
+        );
+      }
     }
 
     const hashedPassword = await bcrypt.hash(password, 12);
     const otp = crypto.randomInt(100000, 1000000).toString();
+    const expiresAt = new Date(Date.now() + TEN_MINUTES_MS);
 
     const user = await User.create({
       name: name.slice(0, 80),
@@ -61,18 +73,28 @@ export async function POST(request: NextRequest) {
       password: hashedPassword,
       showPhoneToNonPremium,
       isPremium: false,
+      isVerified: false,
+      verificationExpiresAt: expiresAt,
       otp: {
         code: otp,
-        expiresAt: new Date(Date.now() + 10 * 60 * 1000),
+        expiresAt,
       },
     });
 
-    await resend.emails.send({
+    const emailResult = await resend.emails.send({
       from: "onboarding@resend.dev",
       to: [email],
-      subject: "Your OTP Code",
-      html: `<p>Your OTP code is: <strong>${otp}</strong></p>`,
+      subject: "Verify your Rigel Market account",
+      html: `<p>Your verification code is: <strong>${otp}</strong></p><p>Please verify within 10 minutes. Unverified registrations are automatically removed after 10 minutes.</p>`,
     });
+
+    if (emailResult.error) {
+      await User.deleteOne({ _id: user._id });
+      return NextResponse.json(
+        { success: false, error: "Could not send verification email. Please try again." },
+        { status: 500 }
+      );
+    }
 
     return NextResponse.json({
       success: true,

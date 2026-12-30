@@ -13,7 +13,7 @@ export async function GET() {
     if (!user) return Response.json({ error: "User not found" }, { status: 404 });
 
     const listings = await Listing.find({ owner: user._id })
-      .select("title price discountedPrice category subcategory isElectric isFeatured availability location images createdAt owner status")
+      .select("title price discountedPrice category subcategory isElectric isFeatured availability location images createdAt owner status likesCount")
       .sort({ createdAt: -1 })
       .limit(100)
       .populate("owner", "name brandName profileImage")

@@ -338,6 +338,7 @@ interface Listing {
   };
   createdAt: string;
   views: number;
+  likesCount?: number;
 }
 
 const selectClasses =
@@ -610,9 +611,9 @@ export default function Searching({
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {/* Region Select */}
-            <div className="relative">
+            <div className="relative shrink-0">
               <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#C9A227]/60 pointer-events-none" />
               <select
                 value={selectedRegion}
@@ -629,7 +630,7 @@ export default function Searching({
             </div>
 
             {/* Sort Select */}
-            <div className="relative">
+            <div className="relative shrink-0">
               <SlidersHorizontal className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#C9A227]/60 pointer-events-none" />
               <select
                 value={sortBy}
@@ -649,7 +650,7 @@ export default function Searching({
             <button
               type="button"
               onClick={() => setShowMap((prev) => !prev)}
-              className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-semibold border transition-all ${
+              className={`shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-semibold border transition-all ${
                 showMap
                   ? 'bg-[#C9A227] text-black border-[#C9A227]'
                   : 'bg-[#120f06]/40 text-neutral-400 border-neutral-800 hover:border-[#C9A227]/40 hover:text-neutral-200'
@@ -660,7 +661,7 @@ export default function Searching({
             </button>
 
             {/* View Toggle */}
-            <div className="flex p-1 border border-neutral-800 rounded-xl bg-[#120f06]/40">
+            <div className="shrink-0 flex p-1 border border-neutral-800 rounded-xl bg-[#120f06]/40">
               <button
                 onClick={() => setViewMode('grid')}
                 className={`p-1.5 rounded-lg transition-all ${
@@ -781,6 +782,7 @@ export default function Searching({
                     ownerName={listing.owner.brandName || listing.owner.name}
                     ownerImage={listing.owner.profileImage}
                     initialLiked={Boolean(listing.isLiked)}
+                    initialLikesCount={listing.likesCount ?? 0}
                     viewMode={viewMode}
                   />
                 </Link>

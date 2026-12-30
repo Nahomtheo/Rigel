@@ -68,10 +68,14 @@ const UserSchema = new mongoose.Schema(
       code: String,
       expiresAt: Date,
     },
+    verificationExpiresAt: {
+      type: Date,
+    },
   },
   { timestamps: true }
 );
 
 UserSchema.index({ name: 1 });
+UserSchema.index({ verificationExpiresAt: 1 }, { expireAfterSeconds: 0 });
 
 export default mongoose.models.User || mongoose.model("User", UserSchema);

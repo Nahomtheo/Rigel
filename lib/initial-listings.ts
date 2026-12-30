@@ -29,6 +29,7 @@ export interface InitialListing {
   };
   createdAt: string;
   views?: number;
+  likesCount?: number;
 }
 
 const escapeRegex = (value: string) =>
@@ -133,6 +134,7 @@ export async function getInitialListings({
           : undefined,
         createdAt: new Date(item.createdAt ?? Date.now()).toISOString(),
         views: Number(item.views ?? 0),
+        likesCount: Number((item as { likesCount?: number }).likesCount ?? 0),
       };
     });
 
