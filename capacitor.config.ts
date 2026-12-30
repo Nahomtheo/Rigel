@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.rigelcars.app',
+  appId: 'com.philly.rigel',
   appName: 'Rigel',
 
   server: {
