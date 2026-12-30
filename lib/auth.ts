@@ -51,7 +51,15 @@ export const authOptions: NextAuthOptions = {
         await connectDB();
 
         const user = await User.findOne({ email });
-        if (!user || !user.password || user.isBanned || !user.isVerified) return null;
+        if (
+          !user ||
+          !user.password ||
+          user.isBanned ||
+          !user.isVerified ||
+          !user.emailVerification?.verified
+        ) {
+          return null;
+        }
 
         const isValid = await bcrypt.compare(password, user.password);
         if (!isValid) return null;
@@ -82,14 +90,16 @@ export const authOptions: NextAuthOptions = {
             email,
             name: user.name,
             isVerified: true,
+            emailVerification: { verified: true },
             role: "user",
           });
           authUser.id = newUser._id.toString();
           authUser.role = String(newUser.role ?? "user");
         } else {
           if (existing.isBanned) return false;
-          if (!existing.isVerified) {
+          if (!existing.isVerified || !existing.emailVerification?.verified) {
             existing.isVerified = true;
+            existing.emailVerification = { verified: true };
             existing.otp = undefined;
             existing.verificationExpiresAt = undefined;
             await existing.save();

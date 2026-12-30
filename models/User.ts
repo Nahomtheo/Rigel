@@ -68,6 +68,14 @@ const UserSchema = new mongoose.Schema(
       code: String,
       expiresAt: Date,
     },
+    emailVerification: {
+      tokenHash: String,
+      expiresAt: Date,
+      verified: {
+        type: Boolean,
+        default: false,
+      },
+    },
     verificationExpiresAt: {
       type: Date,
     },
@@ -77,5 +85,6 @@ const UserSchema = new mongoose.Schema(
 
 UserSchema.index({ name: 1 });
 UserSchema.index({ verificationExpiresAt: 1 }, { expireAfterSeconds: 0 });
+UserSchema.index({ "emailVerification.expiresAt": 1 }, { expireAfterSeconds: 0 });
 
 export default mongoose.models.User || mongoose.model("User", UserSchema);

@@ -46,12 +46,14 @@ export async function POST(request: NextRequest) {
 
     const existingUser = await User.findOne({ email });
     if (existingUser) {
-      const isExpiredUnverified =
-        !existingUser.isVerified &&
-        existingUser.verificationExpiresAt &&
-        new Date(existingUser.verificationExpiresAt) <= new Date();
+      const isUnverified =
+        !existingUser.isVerified ||
+        existingUser.emailVerification?.verified === false;
+      const deadline =
+        existingUser.verificationExpiresAt ||
+        existingUser.emailVerification?.expiresAt;
 
-      if (isExpiredUnverified) {
+      if (isUnverified && (!deadline || new Date(deadline) <= new Date())) {
         await User.deleteOne({ _id: existingUser._id });
       } else {
         return NextResponse.json(
@@ -62,7 +64,8 @@ export async function POST(request: NextRequest) {
     }
 
     const hashedPassword = await bcrypt.hash(password, 12);
-    const otp = crypto.randomInt(100000, 1000000).toString();
+    const verifyToken = crypto.randomBytes(32).toString("hex");
+    const tokenHash = crypto.createHash("sha256").update(verifyToken).digest("hex");
     const expiresAt = new Date(Date.now() + TEN_MINUTES_MS);
 
     const user = await User.create({
@@ -75,17 +78,30 @@ export async function POST(request: NextRequest) {
       isPremium: false,
       isVerified: false,
       verificationExpiresAt: expiresAt,
-      otp: {
-        code: otp,
+      emailVerification: {
+        tokenHash,
         expiresAt,
+        verified: false,
       },
     });
+
+    const appOrigin = (
+      process.env.NEXTAUTH_URL ||
+      process.env.NEXT_PUBLIC_APP_URL ||
+      request.nextUrl.origin
+    ).replace(/\/$/, "");
+    const verifyUrl = `${appOrigin}/verification/${user._id}?token=${verifyToken}`;
 
     const emailResult = await resend.emails.send({
       from: "onboarding@resend.dev",
       to: [email],
-      subject: "Verify your Rigel Market account",
-      html: `<p>Your verification code is: <strong>${otp}</strong></p><p>Please verify within 10 minutes. Unverified registrations are automatically removed after 10 minutes.</p>`,
+      subject: "Verify your Rigel Market email",
+      html: `
+        <p>Welcome to Rigel Market, ${user.name}!</p>
+        <p>Click the link below to verify your email address and activate your account:</p>
+        <p><a href="${verifyUrl}">Verify your email</a></p>
+        <p>This link expires in 10 minutes. If you do not verify within 10 minutes, your email registration will be automatically removed.</p>
+      `,
     });
 
     if (emailResult.error) {
