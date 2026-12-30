@@ -57,6 +57,10 @@ export default function CreateListingPage() {
   const [loading, setLoading] = useState(false);
   const [images, setImages] = useState<File[]>([]);
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
+  const [touchedFields, setTouchedFields] = useState<Record<string, boolean>>({});
+  const [submitAttempted, setSubmitAttempted] = useState(false);
+  const [imagesTouched, setImagesTouched] = useState(false);
+  const [imageInputError, setImageInputError] = useState('');
   const [formData, setFormData] = useState({
     title: '',
     description: '',
@@ -80,11 +84,14 @@ export default function CreateListingPage() {
   const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
 
+    setImagesTouched(true);
     if (files.length + images.length > 8) {
-      alert("Maximum 8 images allowed");
+      setImageInputError('You can upload up to 8 images.');
+      e.target.value = '';
       return;
     }
 
+    setImageInputError('');
     await CompressImage(files);
     setImages(prev => [...prev, ...files]);
     
@@ -94,11 +101,14 @@ export default function CreateListingPage() {
   };
 
   const removeImage = (index: number) => {
+    setImagesTouched(true);
+    setImageInputError('');
     setImages(prev => prev.filter((_, i) => i !== index));
     setImagePreviews(prev => prev.filter((_, i) => i !== index));
   };
 
   const handleCategoryChange = (category: string) => {
+    setTouchedFields((previous) => ({ ...previous, category: true, subcategory: true }));
     setFormData(prev => ({
       ...prev,
       category,
@@ -108,19 +118,90 @@ export default function CreateListingPage() {
     }));
   };
 
+  const validationErrors: Record<string, string> = {};
+  if (formData.title.trim().length < 3) {
+    validationErrors.title = 'Title must be at least 3 characters.';
+  } else if (formData.title.length > 120) {
+    validationErrors.title = 'Title must be 120 characters or fewer.';
+  }
+  if (formData.description.trim().length < 5) {
+    validationErrors.description = 'Description must be at least 5 characters.';
+  } else if (formData.description.length > 5000) {
+    validationErrors.description = 'Description must be 5,000 characters or fewer.';
+  }
+
+  const priceValue = Number(formData.price);
+  if (!formData.price.trim() || !Number.isFinite(priceValue) || priceValue <= 0) {
+    validationErrors.price = 'Enter a price greater than 0.';
+  }
+  if (formData.discountedPrice.trim()) {
+    const discountedPriceValue = Number(formData.discountedPrice);
+    if (!Number.isFinite(discountedPriceValue) || discountedPriceValue <= 0) {
+      validationErrors.discountedPrice = 'Discounted price must be greater than 0.';
+    } else if (Number.isFinite(priceValue) && discountedPriceValue >= priceValue) {
+      validationErrors.discountedPrice = 'Discounted price must be lower than the regular price.';
+    }
+  }
+
+  const category = categoryConfig[formData.category as keyof typeof categoryConfig];
+  if (!category) {
+    validationErrors.category = 'Choose a category.';
+  } else if (!category.subcategories.some((option) => option.value === formData.subcategory)) {
+    validationErrors.subcategory = 'Choose a subcategory.';
+  }
+  if (!formData.location.region) validationErrors.region = 'Choose a region.';
+  if (!formData.location.city) validationErrors.city = 'Choose a city.';
+
+  const getFieldError = (field: string) =>
+    submitAttempted || touchedFields[field] ? validationErrors[field] : undefined;
+  const markFieldTouched = (field: string) => {
+    setTouchedFields((previous) => ({ ...previous, [field]: true }));
+  };
+  const renderFieldError = (field: string) => {
+    const error = getFieldError(field);
+    return error ? (
+      <p id={`${field}-error`} className="mt-1 text-xs text-red-400" aria-live="polite">
+        {error}
+      </p>
+    ) : null;
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+    setSubmitAttempted(true);
+    setTouchedFields({
+      title: true,
+      description: true,
+      price: true,
+      discountedPrice: true,
+      category: true,
+      subcategory: true,
+      region: true,
+      city: true,
+    });
+    setImagesTouched(true);
+
     if (!session) {
       alert('Please login to create a listing');
       router.push('/login');
       return;
     }
 
-    if (images.length === 0) {
-      alert('Please upload at least one image');
+    if (Object.keys(validationErrors).length > 0) {
+      const firstInvalidField = Object.keys(validationErrors)[0];
+      const field = document.getElementById(`${firstInvalidField}-input`);
+      field?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      field?.focus({ preventScroll: true });
       return;
     }
+
+    if (images.length < 1 || images.length > 8) {
+      setImageInputError('Upload between 1 and 8 images.');
+      const imageSection = document.getElementById('images-input');
+      imageSection?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    setImageInputError('');
 
     setLoading(true);
 
@@ -245,11 +326,11 @@ export default function CreateListingPage() {
           <p className="mt-2 text-amber-200/60">List your item for sale or rent</p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-8">
+        <form onSubmit={handleSubmit} noValidate className="space-y-8">
           {/* Category Selection */}
           <div className="bg-[#18130e] rounded-xl border border-amber-900/30 p-6 shadow-xl">
             <h2 className="text-xl font-semibold text-amber-100 mb-4">Category</h2>
-            <details className="group relative">
+            <details id="category-input" className="group relative">
               <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 rounded-xl border border-amber-900/30 bg-[#211a14] px-3 py-2.5 transition-colors hover:border-amber-700/50 focus:outline-none focus:ring-2 focus:ring-amber-500 [&::-webkit-details-marker]:hidden">
                 {formData.category ? (
                   <Image
@@ -304,6 +385,7 @@ export default function CreateListingPage() {
                 })}
               </div>
             </details>
+            {renderFieldError('category')}
 
             {formData.category && (
               <div className="mt-6">
@@ -311,18 +393,25 @@ export default function CreateListingPage() {
                   Subcategory
                 </label>
                 <select
+                  id="subcategory-input"
                   value={formData.subcategory}
-                  onChange={(e) => setFormData(prev => ({ ...prev, subcategory: e.target.value }))}
+                  onChange={(e) => {
+                    markFieldTouched('subcategory');
+                    setFormData(prev => ({ ...prev, subcategory: e.target.value }));
+                  }}
+                  aria-invalid={Boolean(getFieldError('subcategory'))}
+                  aria-describedby={getFieldError('subcategory') ? 'subcategory-error' : undefined}
                   className="w-full px-4 py-3 bg-[#211a14] border border-amber-900/30 text-stone-100 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition-all placeholder:text-stone-500"
                   required
                 >
                   <option value="" className="text-stone-400">Select subcategory</option>
-                  {categoryConfig[formData.category as keyof typeof categoryConfig].subcategories.map(sub => (
+                  {category.subcategories.map(sub => (
                     <option key={sub.value} value={sub.value} className="text-stone-100 bg-[#18130e]">
                       {sub.label}
                     </option>
                   ))}
                 </select>
+                {renderFieldError('subcategory')}
 
                 {/* Electric Vehicle Toggle */}
                 {(formData.category === 'car' || formData.category === 'rental') && (
@@ -353,13 +442,20 @@ export default function CreateListingPage() {
                   Title
                 </label>
                 <input
+                  id="title-input"
                   type="text"
                   value={formData.title}
-                  onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
+                  onChange={(e) => {
+                    markFieldTouched('title');
+                    setFormData(prev => ({ ...prev, title: e.target.value }));
+                  }}
+                  aria-invalid={Boolean(getFieldError('title'))}
+                  aria-describedby={getFieldError('title') ? 'title-error' : undefined}
                   placeholder="e.g., Toyota Camry 2020, 2BR Apartment in Bole"
                   className="w-full px-4 py-3 bg-[#211a14] border border-amber-900/30 text-stone-100 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition-all placeholder:text-stone-500"
                   required
                 />
+                {renderFieldError('title')}
               </div>
               <div>
                 <label className="block text-sm font-medium text-amber-200/80 mb-2">
@@ -367,13 +463,20 @@ export default function CreateListingPage() {
                   Description
                 </label>
                 <textarea
+                  id="description-input"
                   value={formData.description}
-                  onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
+                  onChange={(e) => {
+                    markFieldTouched('description');
+                    setFormData(prev => ({ ...prev, description: e.target.value }));
+                  }}
+                  aria-invalid={Boolean(getFieldError('description'))}
+                  aria-describedby={getFieldError('description') ? 'description-error' : undefined}
                   placeholder="Describe your item in detail..."
                   rows={4}
                   className="w-full px-4 py-3 bg-[#211a14] border border-amber-900/30 text-stone-100 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition-all placeholder:text-stone-500 resize-none"
                   required
                 />
+                {renderFieldError('description')}
               </div>
 
               <div>
@@ -382,13 +485,21 @@ export default function CreateListingPage() {
                   {formData.category === 'rental' ? 'Rental rate (ETB)' : 'Sale price (ETB)'}
                 </label>
                 <input
+                  id="price-input"
                   type="number"
                   value={formData.price}
-                  onChange={(e) => setFormData(prev => ({ ...prev, price: e.target.value }))}
+                  onChange={(e) => {
+                    markFieldTouched('price');
+                    markFieldTouched('discountedPrice');
+                    setFormData(prev => ({ ...prev, price: e.target.value }));
+                  }}
+                  aria-invalid={Boolean(getFieldError('price'))}
+                  aria-describedby={getFieldError('price') ? 'price-error' : undefined}
                   placeholder="0.00"
                   className="w-full px-4 py-3 bg-[#211a14] border border-amber-900/30 text-stone-100 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition-all placeholder:text-stone-500"
                   required
                 />
+                {renderFieldError('price')}
               </div>
               <div>
                 {formData.category === 'rental' && (
@@ -410,15 +521,22 @@ export default function CreateListingPage() {
                 )}
                 <label className="block text-sm font-medium text-amber-200/80 mb-2">Discounted price (ETB, optional)</label>
                 <input
+                  id="discountedPrice-input"
                   type="number"
                   min="0"
-                  max={formData.price || undefined}
                   value={formData.discountedPrice}
-                  onChange={(e) => setFormData(prev => ({ ...prev, discountedPrice: e.target.value }))}
+                  onChange={(e) => {
+                    markFieldTouched('discountedPrice');
+                    setFormData(prev => ({ ...prev, discountedPrice: e.target.value }));
+                  }}
+                  aria-invalid={Boolean(getFieldError('discountedPrice'))}
+                  aria-describedby={getFieldError('discountedPrice') ? 'discountedPrice-error' : undefined}
                   placeholder="Leave blank for no discount"
                   className="w-full px-4 py-3 bg-[#211a14] border border-amber-900/30 text-stone-100 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition-all placeholder:text-stone-500"
                 />
-                <p className="mt-1 text-xs text-stone-400">Enter a price lower than the regular price to show a discount.</p>
+                {renderFieldError('discountedPrice') || (
+                  <p className="mt-1 text-xs text-stone-400">Enter a price lower than the regular price to show a discount.</p>
+                )}
               </div>
             </div>
           </div>
@@ -433,11 +551,18 @@ export default function CreateListingPage() {
               <div>
                 <label className="block text-sm font-medium text-amber-200/80 mb-2">Region</label>
                 <select
+                  id="region-input"
                   value={formData.location.region}
-                  onChange={(e) => setFormData(prev => ({ 
-                    ...prev, 
-                    location: { ...prev.location, region: e.target.value, city: '' }
-                  }))}
+                  onChange={(e) => {
+                    markFieldTouched('region');
+                    markFieldTouched('city');
+                    setFormData(prev => ({ 
+                      ...prev, 
+                      location: { ...prev.location, region: e.target.value, city: '' }
+                    }));
+                  }}
+                  aria-invalid={Boolean(getFieldError('region'))}
+                  aria-describedby={getFieldError('region') ? 'region-error' : undefined}
                   className="w-full px-4 py-3 bg-[#211a14] border border-amber-900/30 text-stone-100 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition-all placeholder:text-stone-500"
                   required
                 >
@@ -446,16 +571,23 @@ export default function CreateListingPage() {
                     <option key={region} value={region} className="text-stone-100 bg-[#18130e]">{region}</option>
                   ))}
                 </select>
+                {renderFieldError('region')}
               </div>
 
               <div>
                 <label className="block text-sm font-medium text-amber-200/80 mb-2">City</label>
                 <select
+                  id="city-input"
                   value={formData.location.city}
-                  onChange={(e) => setFormData(prev => ({ 
-                    ...prev, 
-                    location: { ...prev.location, city: e.target.value }
-                  }))}
+                  onChange={(e) => {
+                    markFieldTouched('city');
+                    setFormData(prev => ({ 
+                      ...prev, 
+                      location: { ...prev.location, city: e.target.value }
+                    }));
+                  }}
+                  aria-invalid={Boolean(getFieldError('city'))}
+                  aria-describedby={getFieldError('city') ? 'city-error' : undefined}
                   className="w-full px-4 py-3 bg-[#211a14] border border-amber-900/30 text-stone-100 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition-all placeholder:text-stone-500"
                   required
                 >
@@ -464,6 +596,7 @@ export default function CreateListingPage() {
                     <option key={city} value={city} className="text-stone-100 bg-[#18130e]">{city}</option>
                   ))}
                 </select>
+                {renderFieldError('city')}
               </div>
 
               <div>
@@ -535,6 +668,9 @@ export default function CreateListingPage() {
           <div className="bg-[#18130e] rounded-xl border border-amber-900/30 p-6 shadow-xl">
             <h2 className="text-xl font-semibold text-amber-100 mb-2">Images</h2>
             <p className="text-sm text-stone-400 mb-4">Upload up to 8 images. First image will be the cover.</p>
+            {(imagesTouched || submitAttempted) && imageInputError && (
+              <p className="mb-3 text-xs text-red-400" aria-live="polite">{imageInputError}</p>
+            )}
             
             <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
               {imagePreviews.map((preview, index) => (
@@ -561,7 +697,10 @@ export default function CreateListingPage() {
               ))}
               
               {images.length < 8 && (
-                <label className="aspect-square rounded-lg border-2 border-dashed border-amber-900/40 bg-[#211a14]/60 flex flex-col items-center justify-center cursor-pointer hover:border-amber-500/60 hover:bg-[#282018] transition-colors">
+                <label
+                  id="images-input"
+                  className="aspect-square rounded-lg border-2 border-dashed border-amber-900/40 bg-[#211a14]/60 flex flex-col items-center justify-center cursor-pointer hover:border-amber-500/60 hover:bg-[#282018] transition-colors"
+                >
                   <Upload className="w-8 h-8 text-amber-400/60 mb-2" />
                   <span className="text-sm text-stone-300 font-medium">Upload</span>
                   <input

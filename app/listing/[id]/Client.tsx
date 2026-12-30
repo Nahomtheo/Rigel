@@ -383,13 +383,15 @@ const submitRating = async () => {
               <div className="flex items-start justify-between mb-2">
                 <h1 className="text-2xl font-bold text-gray-900">{listing.title}</h1>
                 <div className="ml-4 text-right">
-                  {listing.discountedPrice != null && listing.discountedPrice > 0 && listing.discountedPrice < listing.price && (
-                    <div className="text-sm font-medium text-[var(--soft)] line-through">{listing.price.toLocaleString()} ETB</div>
-                  )}
-                  <div className="text-2xl font-bold text-[var(--hi)]">
-                    {(listing.discountedPrice != null && listing.discountedPrice > 0 && listing.discountedPrice < listing.price
-                      ? listing.discountedPrice
-                    : listing.price).toLocaleString()} ETB{listing.category === 'rental' ? ` / ${listing.pricePeriod || 'period not set'}` : ''}
+                  <div className="inline-flex flex-wrap items-baseline justify-end gap-x-2">
+                    <div className="text-2xl font-bold text-[var(--hi)]">
+                      {(listing.discountedPrice != null && listing.discountedPrice > 0 && listing.discountedPrice < listing.price
+                        ? listing.discountedPrice
+                      : listing.price).toLocaleString()} ETB{listing.category === 'rental' ? ` / ${listing.pricePeriod || 'period not set'}` : ''}
+                    </div>
+                    {listing.discountedPrice != null && listing.discountedPrice > 0 && listing.discountedPrice < listing.price && (
+                      <div className="text-sm font-medium text-[var(--soft)] line-through">{listing.price.toLocaleString()} ETB</div>
+                    )}
                   </div>
                 </div>
               </div>

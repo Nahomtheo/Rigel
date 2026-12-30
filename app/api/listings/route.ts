@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { connectDB } from '@/lib/db';
 import { slugify } from '@/lib/slugify';
+import { categoryConfig } from '@/lib/listingCategories';
 import Listing from '@/models/Listing';
 
 type ListingImageInput = {
@@ -63,17 +64,20 @@ export async function POST(request: NextRequest) {
       images,
       searchKeywords,
     } = body;
-    if (typeof title !== 'string' || title.trim().length < 3 || title.length > 120 ||
-        typeof description !== 'string' || description.trim().length < 5 || description.length > 5000 ||
-        typeof price !== 'number' || !Number.isFinite(price) || price <= 0 ||
-        (discountedPrice != null && (typeof discountedPrice !== 'number' || !Number.isFinite(discountedPrice) || discountedPrice <= 0 || discountedPrice >= price)) ||
-        typeof category !== 'string' ||
-        (pricePeriod !== undefined && (typeof pricePeriod !== 'string' || !['sale', 'day', 'week', 'month', 'night', 'event'].includes(pricePeriod))) ||
-        (category === 'rental' && !['day', 'week', 'month', 'night', 'event'].includes(pricePeriod)) ||
-        !location || typeof location.city !== 'string' || typeof location.region !== 'string' ||
-        !Array.isArray(images) || images.length < 1 || images.length > 8) {
+    let fieldError: string | null = null;
+    if (typeof title !== 'string' || title.trim().length < 3 || title.length > 120) fieldError = 'Title must be between 3 and 120 characters';
+    else if (typeof description !== 'string' || description.trim().length < 5 || description.length > 5000) fieldError = 'Description must be between 5 and 5,000 characters';
+    else if (typeof price !== 'number' || !Number.isFinite(price) || price <= 0) fieldError = 'Enter a price greater than 0';
+    else if (discountedPrice != null && (typeof discountedPrice !== 'number' || !Number.isFinite(discountedPrice) || discountedPrice <= 0 || discountedPrice >= price)) fieldError = 'Discounted price must be greater than 0 and lower than the regular price';
+    else if (typeof category !== 'string' || !Object.prototype.hasOwnProperty.call(categoryConfig, category)) fieldError = 'Choose a valid category';
+    else if (subcategory && !categoryConfig[category as keyof typeof categoryConfig].subcategories.some((option) => option.value === subcategory)) fieldError = 'Choose a valid subcategory';
+    else if (pricePeriod !== undefined && (typeof pricePeriod !== 'string' || !['sale', 'day', 'week', 'month', 'night', 'event'].includes(pricePeriod))) fieldError = 'Choose a valid rate period';
+    else if (category === 'rental' && !['day', 'week', 'month', 'night', 'event'].includes(pricePeriod)) fieldError = 'Choose a valid rental rate period';
+    else if (!location || typeof location.city !== 'string' || !location.city.trim() || typeof location.region !== 'string' || !location.region.trim()) fieldError = 'Choose a region and city';
+    else if (!Array.isArray(images) || images.length < 1 || images.length > 8) fieldError = 'Upload between 1 and 8 images';
+    if (fieldError) {
       return NextResponse.json(
-        { success: false, error: 'Invalid listing details' },
+        { success: false, error: fieldError },
         { status: 400 }
       );
     }
@@ -108,7 +112,7 @@ export async function POST(request: NextRequest) {
       pricePeriod: category === 'rental' ? pricePeriod : 'sale',
       discountedPrice: discountedPrice ?? null,
       category,
-      subcategory,
+      subcategory: subcategory || undefined,
       isElectric: isElectric === true,
       location: {
         city: location.city,
@@ -206,14 +210,18 @@ export async function PUT(request: NextRequest) {
       images,
       searchKeywords,
     } = body;
-    if (typeof title !== 'string' || title.trim().length < 3 || title.length > 120 ||
-        typeof description !== 'string' || description.trim().length < 5 || description.length > 5000 ||
-        typeof price !== 'number' || !Number.isFinite(price) || price <= 0 ||
-        (discountedPrice != null && (typeof discountedPrice !== 'number' || !Number.isFinite(discountedPrice) || discountedPrice <= 0 || discountedPrice >= price)) || typeof category !== 'string' ||
-        !location || typeof location.city !== 'string' || typeof location.region !== 'string' ||
-        !Array.isArray(images) || images.length > 10) {
+    let fieldError: string | null = null;
+    if (typeof title !== 'string' || title.trim().length < 3 || title.length > 120) fieldError = 'Title must be between 3 and 120 characters';
+    else if (typeof description !== 'string' || description.trim().length < 5 || description.length > 5000) fieldError = 'Description must be between 5 and 5,000 characters';
+    else if (typeof price !== 'number' || !Number.isFinite(price) || price <= 0) fieldError = 'Enter a price greater than 0';
+    else if (discountedPrice != null && (typeof discountedPrice !== 'number' || !Number.isFinite(discountedPrice) || discountedPrice <= 0 || discountedPrice >= price)) fieldError = 'Discounted price must be greater than 0 and lower than the regular price';
+    else if (typeof category !== 'string' || !Object.prototype.hasOwnProperty.call(categoryConfig, category)) fieldError = 'Choose a valid category';
+    else if (subcategory && !categoryConfig[category as keyof typeof categoryConfig].subcategories.some((option) => option.value === subcategory)) fieldError = 'Choose a valid subcategory';
+    else if (!location || typeof location.city !== 'string' || !location.city.trim() || typeof location.region !== 'string' || !location.region.trim()) fieldError = 'Choose a region and city';
+    else if (!Array.isArray(images) || images.length > 10) fieldError = 'Upload at most 10 images';
+    if (fieldError) {
       return NextResponse.json(
-        { success: false, error: 'Invalid listing details' },
+        { success: false, error: fieldError },
         { status: 400 }
       );
     }
@@ -258,7 +266,7 @@ export async function PUT(request: NextRequest) {
       price,
       discountedPrice: discountedPrice ?? null,
       category,
-      subcategory,
+      subcategory: subcategory || undefined,
       isElectric: isElectric === true,
       location: {
         city: location.city,

@@ -252,8 +252,8 @@ export default function ListingCard({
         <div className="mt-auto space-y-3.5">
           <motion.div variants={childVariants} className="flex items-baseline justify-between gap-3">
             <div className="flex flex-wrap items-baseline gap-x-2 text-xl md:text-2xl font-black tracking-tight">
-              {hasDiscount && <span className="text-sm font-semibold text-[var(--soft)] line-through">{price.toLocaleString()} ETB</span>}
               <span className="text-[var(--hi)]">{(hasDiscount ? discountedPrice : price)?.toLocaleString()} <span className="text-[10px] font-bold text-[var(--soft)] uppercase tracking-wider">ETB{category === 'rental' ? ` / ${pricePeriod || 'period not set'}` : ''}</span></span>
+              {hasDiscount && <span className="text-sm font-medium text-[var(--soft)] line-through">{price.toLocaleString()} ETB</span>}
             </div>
             <span className="whitespace-nowrap text-[11px] font-medium text-[var(--soft)]">{formatDate(createdAt)}</span>
           </motion.div>

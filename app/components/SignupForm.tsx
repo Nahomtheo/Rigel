@@ -35,6 +35,33 @@ export default function SignupForm() {
     showPhoneToNonPremium: true,
   });
   const [error, setError] = useState('');
+  const [touchedFields, setTouchedFields] = useState<Record<string, boolean>>({});
+  const [submitAttempted, setSubmitAttempted] = useState(false);
+
+  const digits = formData.phone.replace(/\D/g, '').replace(/^0+/, '');
+
+  const validationErrors: Record<string, string> = {};
+  if (!formData.name.trim()) validationErrors.name = 'Enter your full name.';
+  if (!formData.email.trim()) validationErrors.email = 'Enter your email address.';
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) validationErrors.email = 'Enter a valid email address.';
+  if (digits.length < 7 || digits.length > 15) validationErrors.phone = 'Enter a valid phone number (7–15 digits).';
+  if (formData.password.length < 8) validationErrors.password = 'Password must be at least 8 characters.';
+  if (!formData.confirmPassword) validationErrors.confirmPassword = 'Confirm your password.';
+  else if (formData.password !== formData.confirmPassword) validationErrors.confirmPassword = 'Passwords do not match.';
+
+  const getFieldError = (field: string) =>
+    submitAttempted || touchedFields[field] ? validationErrors[field] : undefined;
+  const markFieldTouched = (field: string) => {
+    setTouchedFields((previous) => ({ ...previous, [field]: true }));
+  };
+  const renderFieldError = (field: string) => {
+    const error = getFieldError(field);
+    return error ? (
+      <p id={`${field}-error`} className="mt-1 text-xs text-red-400" aria-live="polite">
+        {error}
+      </p>
+    ) : null;
+  };
 
   const handleGoogleSignup = async () => {
     if (loading || googleLoading) return;
@@ -50,21 +77,21 @@ export default function SignupForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmitAttempted(true);
+    setTouchedFields({
+      name: true,
+      email: true,
+      phone: true,
+      password: true,
+      confirmPassword: true,
+    });
     setError('');
 
-    if (formData.password !== formData.confirmPassword) {
-      setError('Passwords do not match');
-      return;
-    }
-
-    if (formData.password.length < 8) {
-      setError('Password must be at least 8 characters');
-      return;
-    }
-
-    const digits = formData.phone.replace(/\D/g, '').replace(/^0+/, '');
-    if (digits.length < 7 || digits.length > 15) {
-      setError('Please enter a valid phone number');
+    if (Object.keys(validationErrors).length > 0) {
+      const firstInvalidField = Object.keys(validationErrors)[0];
+      const field = document.getElementById(`${firstInvalidField}-input`);
+      field?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      field?.focus({ preventScroll: true });
       return;
     }
 
@@ -132,7 +159,7 @@ export default function SignupForm() {
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} noValidate className="space-y-4">
           {error && (
             <div className="bg-red-950/40 border border-red-500/40 text-red-300 px-4 py-3 rounded-xl text-sm">
               {error}
@@ -145,13 +172,20 @@ export default function SignupForm() {
               Full Name
             </label>
             <input
+              id="name-input"
               type="text"
               value={formData.name}
-              onChange={(e) => setFormData((prev) => ({ ...prev, name: e.target.value }))}
+              onChange={(e) => {
+                markFieldTouched('name');
+                setFormData((prev) => ({ ...prev, name: e.target.value }));
+              }}
+              aria-invalid={Boolean(getFieldError('name'))}
+              aria-describedby={getFieldError('name') ? 'name-error' : undefined}
               placeholder="Enter your full name"
               className="w-full px-3.5 py-2.5 text-sm"
               required
             />
+            {renderFieldError('name')}
           </div>
 
           <div>
@@ -174,13 +208,20 @@ export default function SignupForm() {
               Email Address
             </label>
             <input
+              id="email-input"
               type="email"
               value={formData.email}
-              onChange={(e) => setFormData((prev) => ({ ...prev, email: e.target.value }))}
+              onChange={(e) => {
+                markFieldTouched('email');
+                setFormData((prev) => ({ ...prev, email: e.target.value }));
+              }}
+              aria-invalid={Boolean(getFieldError('email'))}
+              aria-describedby={getFieldError('email') ? 'email-error' : undefined}
               placeholder="you@example.com"
               className="w-full px-3.5 py-2.5 text-sm"
               required
             />
+            {renderFieldError('email')}
           </div>
 
           <div>
@@ -202,20 +243,25 @@ export default function SignupForm() {
                 ))}
               </select>
               <input
+                id="phone-input"
                 type="tel"
                 inputMode="numeric"
                 value={formData.phone}
-                onChange={(e) =>
+                onChange={(e) => {
+                  markFieldTouched('phone');
                   setFormData((prev) => ({
                     ...prev,
                     phone: e.target.value.replace(/[^\d\s-]/g, ''),
-                  }))
-                }
+                  }));
+                }}
+                aria-invalid={Boolean(getFieldError('phone'))}
+                aria-describedby={getFieldError('phone') ? 'phone-error' : undefined}
                 placeholder="911 234 567"
                 className="min-w-0 flex-1 px-3.5 py-2.5 text-sm"
                 required
               />
             </div>
+            {renderFieldError('phone')}
           </div>
 
           <div>
@@ -225,9 +271,16 @@ export default function SignupForm() {
             </label>
             <div className="relative">
               <input
+                id="password-input"
                 type={showPassword ? 'text' : 'password'}
                 value={formData.password}
-                onChange={(e) => setFormData((prev) => ({ ...prev, password: e.target.value }))}
+                onChange={(e) => {
+                  markFieldTouched('password');
+                  markFieldTouched('confirmPassword');
+                  setFormData((prev) => ({ ...prev, password: e.target.value }));
+                }}
+                aria-invalid={Boolean(getFieldError('password'))}
+                aria-describedby={getFieldError('password') ? 'password-error' : undefined}
                 placeholder="At least 8 characters"
                 className="w-full px-3.5 py-2.5 pr-11 text-sm"
                 minLength={8}
@@ -239,10 +292,11 @@ export default function SignupForm() {
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--soft)] hover:text-[var(--main)]"
               >
-                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+              {renderFieldError('password')}
             </div>
-          </div>
 
           <div>
             <label className="block text-xs font-semibold text-[var(--soft)] mb-1.5">
@@ -250,14 +304,21 @@ export default function SignupForm() {
               Confirm Password
             </label>
             <input
+              id="confirmPassword-input"
               type="password"
               value={formData.confirmPassword}
-              onChange={(e) => setFormData((prev) => ({ ...prev, confirmPassword: e.target.value }))}
+              onChange={(e) => {
+                markFieldTouched('confirmPassword');
+                setFormData((prev) => ({ ...prev, confirmPassword: e.target.value }));
+              }}
+              aria-invalid={Boolean(getFieldError('confirmPassword'))}
+              aria-describedby={getFieldError('confirmPassword') ? 'confirmPassword-error' : undefined}
               placeholder="Confirm your password"
               className="w-full px-3.5 py-2.5 text-sm"
               minLength={8}
               required
             />
+            {renderFieldError('confirmPassword')}
           </div>
 
           <div className="rounded-xl border border-[var(--line)] bg-[var(--card)]/70 p-3">
