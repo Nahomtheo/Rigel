@@ -30,7 +30,7 @@ export default function TermsPage() {
             <li>No harassment, threats, discriminatory abuse, spam, malware, unauthorized access, or interference with the marketplace or another user’s account.</li>
             <li>Do not post content that violates another person’s privacy, intellectual property, or other rights.</li>
           </ul>
-          <p className="mt-3">We may remove content, restrict accounts, or preserve information when we reasonably believe these terms or the law have been violated. You can report suspected fraud through <a className="text-[var(--main)] underline" href="mailto:support@rigelcars.com">support@rigelcars.com</a>.</p>
+          <p className="mt-3">We may remove content, restrict accounts, or preserve information when we reasonably believe these terms or the law have been violated. You can report suspected fraud through <a className="text-[var(--main)] underline" href="mailto:nahomtheodros321@gmail.com">nahomtheodros321@gmail.com</a>.</p>
         </section>
         <section>
           <h2 className="text-xl font-semibold">Transactions and safety</h2>
@@ -42,7 +42,7 @@ export default function TermsPage() {
         </section>
         <section>
           <h2 className="text-xl font-semibold">Changes and contact</h2>
-          <p className="mt-3">We may update these terms as the service changes and will post the current version here. Continued use after an update means you accept the updated terms. For questions, contact <a className="text-[var(--main)] underline" href="mailto:support@rigelcars.com">support@rigelcars.com</a>. See our <Link className="text-[var(--main)] underline" href="/privacy">Privacy Policy</Link> for information about personal data.</p>
+          <p className="mt-3">We may update these terms as the service changes and will post the current version here. Continued use after an update means you accept the updated terms. For questions, contact <a className="text-[var(--main)] underline" href="mailto:nahomtheodros321@gmail.com">nahomtheodros321@gmail.com</a>. See our <Link className="text-[var(--main)] underline" href="/privacy">Privacy Policy</Link> for information about personal data.</p>
         </section>
       </div>
     </main>

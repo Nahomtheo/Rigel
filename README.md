@@ -266,7 +266,7 @@ This project is licensed under the MIT License.
 
 ## Support
 
-For support, email support@secondp.et or join our Telegram channel.
+For support, email nahomtheodros321@gmail.com or join our Telegram channel.
 
 ---
 

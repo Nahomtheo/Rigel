@@ -34,7 +34,7 @@ export default function DeleteAccountPage() {
       <section className="mt-6 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-6 sm:p-8">
         <h1 className="text-3xl font-bold">Request account deletion</h1>
         <p className="mt-4 leading-7 text-[var(--soft)]">Submit a request to remove your Rigel Market account and associated personal information. We review requests and complete deletion from active systems within 30 days, except for information we must retain for legal, security, or fraud prevention reasons.</p>
-        <p className="mt-3 leading-7 text-[var(--soft)]">Your listings, profile, and account access may be removed as part of this process. If you cannot sign in, email <a className="text-[var(--main)] underline" href="mailto:support@rigelcars.com">support@rigelcars.com</a> from your account email.</p>
+        <p className="mt-3 leading-7 text-[var(--soft)]">Your listings, profile, and account access may be removed as part of this process. If you cannot sign in, email <a className="text-[var(--main)] underline" href="mailto:nahomtheodros321@gmail.com">nahomtheodros321@gmail.com</a> from your account email.</p>
 
         {status === "authenticated" ? (
           <div className="mt-6">

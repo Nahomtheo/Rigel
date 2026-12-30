@@ -73,7 +73,7 @@ const marketplaceSchema = {
       name: "Rigel Market",
       url: "https://rigelcars.com",
       logo: "https://rigelcars.com/logorigel.png",
-      email: "support@rigelcars.com",
+      email: "nahomtheodros321@gmail.com",
       areaServed: { "@type": "Country", name: "Ethiopia" },
     },
     {
@@ -139,7 +139,7 @@ export default function RootLayout({
                 <Link href="/privacy" className="hover:text-[var(--main)] transition-colors">Privacy</Link>
                 <Link href="/delete-account" className="hover:text-[var(--main)] transition-colors">Delete account</Link>
                 <Link href="/terms" className="hover:text-[var(--main)] transition-colors">Terms</Link>
-                <a href="mailto:support@rigelcars.com" className="hover:text-[var(--main)] transition-colors">Support</a>
+                <a href="mailto:nahomtheodros321@gmail.com" className="hover:text-[var(--main)] transition-colors">Support</a>
               </div>
             </div>
           </footer>
